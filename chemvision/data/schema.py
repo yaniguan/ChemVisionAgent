@@ -58,7 +58,9 @@ class SyntheticConfig(BaseModel):
         description="VASP OUTCAR or LAMMPS dump files to process.",
     )
     n_questions_per_difficulty: int = Field(2, gt=0, description="QA pairs per difficulty tier.")
-    output_subdir: str = Field("synthetic", description="Sub-directory under output_dir for images.")
+    output_subdir: str = Field(
+        "synthetic", description="Sub-directory under output_dir for images."
+    )
     seed: int = Field(42)
 
 
@@ -75,7 +77,9 @@ class ScraperConfig(BaseModel):
         True,
         description="Whether to send the figure image to Claude Haiku for visual grounding.",
     )
-    output_subdir: str = Field("literature", description="Sub-directory under output_dir for images.")
+    output_subdir: str = Field(
+        "literature", description="Sub-directory under output_dir for images."
+    )
     api_key: str | None = Field(
         None,
         description="Anthropic API key. Falls back to ANTHROPIC_API_KEY env var.",

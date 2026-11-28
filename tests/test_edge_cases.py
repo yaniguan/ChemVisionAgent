@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import math
-import tempfile
 from pathlib import Path
-from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -16,7 +13,6 @@ import pytest
 
 
 class TestEmptyNoneInputs:
-
     def test_empty_smiles_list_to_vocab(self) -> None:
         """build_vocabulary([]) returns only the 3 base tokens."""
         from chemvision.generation.selfies_gen import build_vocabulary
@@ -52,7 +48,7 @@ class TestEmptyNoneInputs:
 
     def test_generate_with_no_training(self) -> None:
         """Calling generate() before train() raises RuntimeError."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.generation.selfies_gen import SELFIESGenerator
 
         gen = SELFIESGenerator()
@@ -66,7 +62,6 @@ class TestEmptyNoneInputs:
 
 
 class TestInvalidMolecules:
-
     def test_malformed_smiles_parsing(self) -> None:
         """Malformed SMILES returns None, does not crash."""
         from chemvision.models.gnn import smiles_to_graph
@@ -112,10 +107,9 @@ class TestInvalidMolecules:
 
 
 class TestNumericEdgeCases:
-
     def test_nan_property_values(self) -> None:
         """NaN property values are detected during train()."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
@@ -126,7 +120,7 @@ class TestNumericEdgeCases:
 
     def test_inf_property_values(self) -> None:
         """Inf property values are detected during train()."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
@@ -137,7 +131,7 @@ class TestNumericEdgeCases:
 
     def test_zero_temperature_generation(self) -> None:
         """Zero temperature should be rejected (division by zero)."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from unittest.mock import MagicMock
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
@@ -152,7 +146,7 @@ class TestNumericEdgeCases:
 
     def test_negative_temperature(self) -> None:
         """Negative temperature should be rejected."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from unittest.mock import MagicMock
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
@@ -217,10 +211,9 @@ class TestNumericEdgeCases:
 
 
 class TestDataValidation:
-
     def test_properties_shape_mismatch(self) -> None:
         """Mismatched properties length vs smiles_list raises ValueError."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
@@ -231,7 +224,7 @@ class TestDataValidation:
 
     def test_properties_dim_mismatch(self) -> None:
         """Properties with wrong feature dim raises ValueError."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=8))
@@ -260,10 +253,9 @@ class TestDataValidation:
 
 
 class TestModelEdgeCases:
-
     def test_single_molecule_training(self) -> None:
         """Training on 1 molecule returns TrainResult (may not converge)."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
@@ -275,7 +267,7 @@ class TestModelEdgeCases:
 
     def test_generate_zero_molecules(self) -> None:
         """generate() with empty target_properties returns empty list."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from unittest.mock import MagicMock
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
@@ -291,7 +283,7 @@ class TestModelEdgeCases:
 
     def test_batch_encode_all_invalid(self) -> None:
         """encode_smiles_batch with all invalid SMILES returns zeros."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.models.gnn import GINEncoder
 
         enc = GINEncoder(embed_dim=64, n_layers=2)
@@ -301,7 +293,7 @@ class TestModelEdgeCases:
 
     def test_gin_no_edges_molecule(self) -> None:
         """Single-atom molecule (no bonds) is handled by GIN encoder."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.models.gnn import smiles_to_graph, GINEncoder
 
         # Single atom: [Na] has no bonds
@@ -317,7 +309,7 @@ class TestModelEdgeCases:
 
     def test_schnet_single_atom(self) -> None:
         """SchNet encoder handles single-atom molecule."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.models.gnn import SchNetEncoder
 
         enc = SchNetEncoder(embed_dim=64, n_layers=2)
@@ -328,7 +320,7 @@ class TestModelEdgeCases:
 
     def test_gin_encode_valid_smiles(self) -> None:
         """GIN encoder produces non-zero embedding for valid SMILES."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.models.gnn import GINEncoder
 
         enc = GINEncoder(embed_dim=64, n_layers=2)
@@ -344,13 +336,11 @@ class TestModelEdgeCases:
 
 
 class TestBoundaryConditions:
-
     def test_max_len_selfies_sequence(self) -> None:
         """Sequences longer than max_len are truncated during tokenisation."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.generation.selfies_gen import (
             SELFIESGenConfig,
-            build_vocabulary,
             smiles_to_selfies_tokens,
         )
 
@@ -378,7 +368,7 @@ class TestBoundaryConditions:
 
     def test_top_k_larger_than_vocab(self) -> None:
         """top_k > vocab_size is clamped via min() in generate()."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
         config = SELFIESGenConfig(cond_dim=2, max_len=10, n_layers=1)
@@ -387,7 +377,7 @@ class TestBoundaryConditions:
         # Build a minimal trained state with small vocab
         smiles = ["CCO"] * 20  # need at least 10 valid for training to proceed
         props = np.tile([0.5, 0.3], (20, 1))
-        result = gen.train(smiles, props, epochs=2, patience=2)
+        gen.train(smiles, props, epochs=2, patience=2)
 
         if gen.model is not None:
             # top_k=99999 should not crash
@@ -435,7 +425,7 @@ class TestBoundaryConditions:
 
     def test_nan_target_properties_generate(self) -> None:
         """generate() rejects NaN in target_properties."""
-        torch = pytest.importorskip("torch")
+        pytest.importorskip("torch")
         from unittest.mock import MagicMock
         from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 

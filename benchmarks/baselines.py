@@ -25,9 +25,7 @@ import random
 from collections import Counter
 from typing import Any
 
-import numpy as np
 from rdkit import Chem
-from rdkit.Chem import AllChem
 
 logger = logging.getLogger(__name__)
 
@@ -317,9 +315,7 @@ if _HAS_TORCH:
             out, _ = self.lstm(emb)
             return self.fc(out)
 
-        def step(
-            self, x: torch.Tensor, hidden: tuple | None = None
-        ) -> tuple[torch.Tensor, tuple]:
+        def step(self, x: torch.Tensor, hidden: tuple | None = None) -> tuple[torch.Tensor, tuple]:
             """Single-step forward for autoregressive generation.
 
             Parameters

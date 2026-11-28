@@ -95,9 +95,7 @@ class PeftFineTuner:
         try:
             from datasets import Dataset
         except ImportError as exc:
-            raise ImportError(
-                "datasets is required. Install with: pip install datasets"
-            ) from exc
+            raise ImportError("datasets is required. Install with: pip install datasets") from exc
 
         rows = [
             {
@@ -174,9 +172,7 @@ class PeftFineTuner:
             Directory where the merged model and processor will be saved.
         """
         if self._model is None:
-            raise RuntimeError(
-                "Call train() or prepare_model() before merge_and_export()."
-            )
+            raise RuntimeError("Call train() or prepare_model() before merge_and_export().")
         merged = self._model.merge_and_unload()
         merged.save_pretrained(output_path)
         if self._processor is not None:
@@ -197,7 +193,7 @@ class PeftFineTuner:
         """
         processor = self._processor
 
-        def collate_fn(batch: list[dict]) -> dict:
+        def collate_fn(batch: list[dict[str, Any]]) -> dict[str, Any]:
             try:
                 from PIL import Image as PILImage
             except ImportError as exc:  # pragma: no cover
@@ -219,6 +215,6 @@ class PeftFineTuner:
                 max_length=512,
             )
             encoding["labels"] = encoding["input_ids"].clone()
-            return encoding
+            return dict(encoding)
 
         return collate_fn

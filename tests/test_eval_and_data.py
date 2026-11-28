@@ -23,10 +23,11 @@ import pytest
 # MetricsSuite
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestMetricsSuite:
 
+class TestMetricsSuite:
     def setup_method(self) -> None:
         from chemvision.eval.metrics import MetricsSuite
+
         self.suite = MetricsSuite()
 
     def test_perfect_accuracy(self) -> None:
@@ -103,10 +104,11 @@ class TestMetricsSuite:
 # ConfidenceCalibrator
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestConfidenceCalibrator:
 
+class TestConfidenceCalibrator:
     def test_isotonic_reduces_ece(self) -> None:
         from chemvision.eval.calibration import ConfidenceCalibrator
+
         rng = np.random.RandomState(42)
         # Simulate overconfident model: high conf, 50% accuracy
         confs = rng.uniform(0.7, 1.0, size=100).tolist()
@@ -119,23 +121,26 @@ class TestConfidenceCalibrator:
 
     def test_platt_scaling(self) -> None:
         from chemvision.eval.calibration import ConfidenceCalibrator
+
         rng = np.random.RandomState(7)
         confs = rng.uniform(0.3, 0.9, size=80).tolist()
         correct = [1 if c > 0.5 else 0 for c in confs]
 
         cal = ConfidenceCalibrator(method="platt")
-        result = cal.fit(confs, correct)
+        cal.fit(confs, correct)
         assert cal.is_fitted
         assert 0.0 <= cal.calibrate(0.8) <= 1.0
         assert 0.0 <= cal.calibrate(0.2) <= 1.0
 
     def test_calibrate_before_fit_passthrough(self) -> None:
         from chemvision.eval.calibration import ConfidenceCalibrator
+
         cal = ConfidenceCalibrator()
         assert cal.calibrate(0.75) == 0.75  # passthrough
 
     def test_calibrate_batch(self) -> None:
         from chemvision.eval.calibration import ConfidenceCalibrator
+
         cal = ConfidenceCalibrator(method="isotonic")
         cal.fit([0.9, 0.8, 0.7, 0.6, 0.5], [1, 1, 0, 0, 0])
         batch = cal.calibrate_batch([0.85, 0.55])
@@ -144,6 +149,7 @@ class TestConfidenceCalibrator:
 
     def test_invalid_method_raises(self) -> None:
         from chemvision.eval.calibration import ConfidenceCalibrator
+
         with pytest.raises(ValueError, match="Unknown method"):
             ConfidenceCalibrator(method="invalid")
 
@@ -152,10 +158,11 @@ class TestConfidenceCalibrator:
 # AIQualityScorer
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestAIQualityScorer:
 
+class TestAIQualityScorer:
     def test_perfect_score(self) -> None:
         from chemvision.eval.quality import AIQualityScorer
+
         scorer = AIQualityScorer(target_latency_ms=5000)
         for _ in range(20):
             scorer.add_result(correct=True, confidence=1.0, completeness=1.0, latency_ms=1000)
@@ -165,6 +172,7 @@ class TestAIQualityScorer:
 
     def test_poor_score(self) -> None:
         from chemvision.eval.quality import AIQualityScorer
+
         scorer = AIQualityScorer(target_latency_ms=1000)
         for _ in range(20):
             scorer.add_result(correct=False, confidence=0.95, completeness=0.2, latency_ms=5000)
@@ -174,6 +182,7 @@ class TestAIQualityScorer:
 
     def test_consistency_scoring(self) -> None:
         from chemvision.eval.quality import AIQualityScorer
+
         scorer = AIQualityScorer()
         scorer.add_result(correct=True, confidence=0.9)
         # Same input, same output → high consistency
@@ -187,6 +196,7 @@ class TestAIQualityScorer:
 
     def test_summary_string(self) -> None:
         from chemvision.eval.quality import AIQualityScorer
+
         scorer = AIQualityScorer()
         scorer.add_result(correct=True, confidence=0.8, completeness=0.9, latency_ms=2000)
         report = scorer.score()
@@ -199,10 +209,11 @@ class TestAIQualityScorer:
 # LatencyProfiler
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestLatencyProfiler:
 
+class TestLatencyProfiler:
     def test_measure_records_time(self) -> None:
         from chemvision.eval.profiler import LatencyProfiler
+
         profiler = LatencyProfiler()
         with profiler.measure("sleep"):
             time.sleep(0.01)  # 10ms
@@ -213,6 +224,7 @@ class TestLatencyProfiler:
 
     def test_multiple_stages(self) -> None:
         from chemvision.eval.profiler import LatencyProfiler
+
         profiler = LatencyProfiler()
         for _ in range(5):
             with profiler.measure("fast"):
@@ -226,6 +238,7 @@ class TestLatencyProfiler:
 
     def test_manual_record(self) -> None:
         from chemvision.eval.profiler import LatencyProfiler
+
         profiler = LatencyProfiler()
         profiler.record("test", 100.0)
         profiler.record("test", 200.0)
@@ -234,6 +247,7 @@ class TestLatencyProfiler:
 
     def test_reset(self) -> None:
         from chemvision.eval.profiler import LatencyProfiler
+
         profiler = LatencyProfiler()
         profiler.record("test", 100.0)
         profiler.reset()
@@ -244,10 +258,11 @@ class TestLatencyProfiler:
 # DataStore + DataQualityScorer
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestDataStore:
 
+class TestDataStore:
     def test_ingest_and_query(self, tmp_path: Path) -> None:
         from chemvision.data.pipeline import DataStore, DataRecord
+
         store = DataStore(tmp_path / "store")
         record = DataRecord(smiles="CCO", domain="molecular", source="pubchem")
         stored = store.ingest(record)
@@ -259,6 +274,7 @@ class TestDataStore:
 
     def test_deduplication(self, tmp_path: Path) -> None:
         from chemvision.data.pipeline import DataStore, DataRecord
+
         store = DataStore(tmp_path / "store")
         r1 = DataRecord(smiles="CCO", domain="molecular", source="pubchem")
         r2 = DataRecord(smiles="CCO", domain="molecular", source="pubchem")
@@ -271,11 +287,17 @@ class TestDataStore:
 
     def test_quality_scoring(self) -> None:
         from chemvision.data.pipeline import DataQualityScorer, DataRecord
+
         scorer = DataQualityScorer()
 
         # Good record
-        good = DataRecord(smiles="CCO", domain="molecular", source="pubchem",
-                         molecular_weight=46.07, molecular_formula="C2H6O")
+        good = DataRecord(
+            smiles="CCO",
+            domain="molecular",
+            source="pubchem",
+            molecular_weight=46.07,
+            molecular_formula="C2H6O",
+        )
         score, flags = scorer.score(good)
         assert score > 0.5
         assert "invalid_smiles" not in flags
@@ -288,6 +310,7 @@ class TestDataStore:
 
     def test_parquet_persistence(self, tmp_path: Path) -> None:
         from chemvision.data.pipeline import DataStore, DataRecord
+
         store = DataStore(tmp_path / "store")
         store.ingest(DataRecord(smiles="CCO", domain="molecular", source="test"))
         store.ingest(DataRecord(smiles="CC(=O)O", domain="molecular", source="test"))
@@ -298,6 +321,7 @@ class TestDataStore:
 
     def test_split_deterministic(self, tmp_path: Path) -> None:
         from chemvision.data.pipeline import DataStore, DataRecord
+
         store = DataStore(tmp_path / "store")
         for i in range(100):
             store.ingest(DataRecord(smiles=f"C{'C' * i}", domain="mol", source="test"))
@@ -311,6 +335,7 @@ class TestDataStore:
 
     def test_stats(self, tmp_path: Path) -> None:
         from chemvision.data.pipeline import DataStore, DataRecord
+
         store = DataStore(tmp_path / "store")
         store.ingest(DataRecord(smiles="CCO", domain="molecular", source="pubchem"))
         store.ingest(DataRecord(smiles="CC", domain="crystal", source="synthetic"))
@@ -323,8 +348,8 @@ class TestDataStore:
 # Bug fix verification: Pareto dominance
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestParetoDominanceFix:
 
+class TestParetoDominanceFix:
     def test_dominance_correct(self) -> None:
         from chemvision.generation.pareto_mcts import Candidate
 
@@ -335,6 +360,7 @@ class TestParetoDominanceFix:
 
     def test_no_dominance_when_equal(self) -> None:
         from chemvision.generation.pareto_mcts import Candidate
+
         a = Candidate(smiles="A", scores={"x": 0.5, "y": 0.5})
         b = Candidate(smiles="B", scores={"x": 0.5, "y": 0.5})
         assert not a.dominates(b), "Equal scores → no dominance"
@@ -342,6 +368,7 @@ class TestParetoDominanceFix:
 
     def test_no_dominance_when_tradeoff(self) -> None:
         from chemvision.generation.pareto_mcts import Candidate
+
         a = Candidate(smiles="A", scores={"x": 0.9, "y": 0.3})
         b = Candidate(smiles="B", scores={"x": 0.3, "y": 0.9})
         assert not a.dominates(b), "Trade-off → no dominance"
@@ -349,6 +376,7 @@ class TestParetoDominanceFix:
 
     def test_missing_key_in_other(self) -> None:
         from chemvision.generation.pareto_mcts import Candidate
+
         a = Candidate(smiles="A", scores={"x": 0.5, "y": 0.5})
         b = Candidate(smiles="B", scores={"x": 0.5})  # missing "y"
         # b.scores has no "y" → defaults to inf → a cannot dominate

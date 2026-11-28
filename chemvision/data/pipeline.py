@@ -22,11 +22,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-import time
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator, Literal
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -41,10 +39,10 @@ from pydantic import BaseModel, Field
 class DataRecord(BaseModel):
     """One record in the structured data store."""
 
-    record_id: str = ""                     # auto-generated SHA-256 hash
-    source: str = ""                        # "pubchem", "synthetic", "literature", "user_upload"
-    domain: str = ""                        # "spectroscopy", "microscopy", "molecular", "crystal"
-    created_at: str = ""                    # ISO timestamp
+    record_id: str = ""  # auto-generated SHA-256 hash
+    source: str = ""  # "pubchem", "synthetic", "literature", "user_upload"
+    domain: str = ""  # "spectroscopy", "microscopy", "molecular", "crystal"
+    created_at: str = ""  # ISO timestamp
     version: int = 1
 
     # Molecular data
@@ -54,7 +52,7 @@ class DataRecord(BaseModel):
     molecular_weight: float | None = None
 
     # Spectral data
-    spectrum_type: str | None = None        # "XRD", "Raman", "XPS", "IR", "NMR"
+    spectrum_type: str | None = None  # "XRD", "Raman", "XPS", "IR", "NMR"
     peak_positions: list[float] = Field(default_factory=list)
     peak_intensities: list[float] = Field(default_factory=list)
 
@@ -64,10 +62,10 @@ class DataRecord(BaseModel):
 
     # Image reference
     image_path: str | None = None
-    image_hash: str | None = None           # SHA-256 of image bytes
+    image_hash: str | None = None  # SHA-256 of image bytes
 
     # Quality
-    quality_score: float = 0.0              # [0, 1] computed by DataQualityScorer
+    quality_score: float = 0.0  # [0, 1] computed by DataQualityScorer
     quality_flags: list[str] = Field(default_factory=list)
 
     # Provenance
@@ -105,8 +103,9 @@ class DataQualityScorer:
         # 1. Completeness (0.3)
         filled = sum(1 for f in self._CRITICAL_FIELDS if getattr(record, f))
         optional_filled = sum(1 for f in self._OPTIONAL_FIELDS if getattr(record, f))
-        completeness = (filled / len(self._CRITICAL_FIELDS)) * 0.5 + \
-                       (optional_filled / max(len(self._OPTIONAL_FIELDS), 1)) * 0.5
+        completeness = (filled / len(self._CRITICAL_FIELDS)) * 0.5 + (
+            optional_filled / max(len(self._OPTIONAL_FIELDS), 1)
+        ) * 0.5
         score += completeness * 0.3
         if filled < len(self._CRITICAL_FIELDS):
             flags.append(f"missing_critical_fields:{len(self._CRITICAL_FIELDS) - filled}")
@@ -124,6 +123,7 @@ class DataQualityScorer:
         if record.smiles:
             try:
                 from rdkit import Chem
+
                 if Chem.MolFromSmiles(record.smiles) is None:
                     range_score -= 0.5
                     flags.append("invalid_smiles")
@@ -202,7 +202,7 @@ class DataStore:
             df = df[~mask]
 
         new_row = pd.DataFrame([record.model_dump()])
-        df = pd.concat([df, new_row], ignore_index=True)
+        df = new_row.copy() if df.empty else pd.concat([df, new_row], ignore_index=True)
         self._save(df)
         return record
 
@@ -256,9 +256,13 @@ class DataStore:
             "mean_quality": float(df["quality_score"].mean()) if "quality_score" in df else 0,
             "quality_distribution": {
                 "high (>0.7)": int((df["quality_score"] > 0.7).sum()),
-                "medium (0.4-0.7)": int(((df["quality_score"] >= 0.4) & (df["quality_score"] <= 0.7)).sum()),
+                "medium (0.4-0.7)": int(
+                    ((df["quality_score"] >= 0.4) & (df["quality_score"] <= 0.7)).sum()
+                ),
                 "low (<0.4)": int((df["quality_score"] < 0.4).sum()),
-            } if "quality_score" in df else {},
+            }
+            if "quality_score" in df
+            else {},
         }
 
     # ------------------------------------------------------------------
@@ -288,8 +292,8 @@ class DataStore:
         n_val = int(len(df) * val_ratio)
 
         train = df.iloc[indices[:n_train]]
-        val = df.iloc[indices[n_train:n_train + n_val]]
-        test = df.iloc[indices[n_train + n_val:]]
+        val = df.iloc[indices[n_train : n_train + n_val]]
+        test = df.iloc[indices[n_train + n_val :]]
         return train, val, test
 
     # ------------------------------------------------------------------
@@ -309,8 +313,15 @@ class DataStore:
     def _save(self, df: pd.DataFrame) -> None:
         self._df = df
         # Convert complex columns to JSON strings for Parquet compatibility
-        for col in ("peak_positions", "peak_intensities", "lattice_params",
-                     "quality_flags", "provenance"):
+        for col in (
+            "peak_positions",
+            "peak_intensities",
+            "lattice_params",
+            "quality_flags",
+            "provenance",
+        ):
             if col in df.columns:
-                df[col] = df[col].apply(lambda v: json.dumps(v) if isinstance(v, (list, dict)) else v)
+                df[col] = df[col].apply(
+                    lambda v: json.dumps(v) if isinstance(v, (list, dict)) else v
+                )
         df.to_parquet(self._parquet_path, index=False)

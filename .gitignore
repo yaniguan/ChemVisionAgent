@@ -10,12 +10,21 @@ build/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local agent / IDE scratchpads
+.claude/
+memory/
 
 # Data & model artefacts
 data/raw/
 data/processed/
 checkpoints/
 audit_results/
+experiments/
+model_registry/
 *.safetensors
 *.bin
 *.pt

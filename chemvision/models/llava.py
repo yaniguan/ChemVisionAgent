@@ -41,8 +41,7 @@ class LLaVAWrapper(BaseVisionModel):
             from transformers import AutoProcessor
         except ImportError as exc:
             raise ImportError(
-                "transformers and torch are required. "
-                "Install with: pip install transformers torch"
+                "transformers and torch are required. Install with: pip install transformers torch"
             ) from exc
 
         cfg = self.config
@@ -105,13 +104,13 @@ class LLaVAWrapper(BaseVisionModel):
         # Decode only the newly generated tokens
         input_len = inputs["input_ids"].shape[-1]
         new_tokens = output_ids[0, input_len:]
-        return self._processor.decode(new_tokens, skip_special_tokens=True).strip()
+        return str(self._processor.decode(new_tokens, skip_special_tokens=True)).strip()
 
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
 
-    def _build_messages(self, image: Image, prompt: str) -> list[dict]:
+    def _build_messages(self, image: Image, prompt: str) -> list[dict[str, Any]]:
         """Construct the chat-template message list for a single user turn."""
         return [
             {

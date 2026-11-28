@@ -108,9 +108,5 @@ class AnthropicVisionFallback:
         )
 
         # Extract plain text from the response
-        text_blocks = [
-            block.text
-            for block in message.content
-            if hasattr(block, "text")
-        ]
+        text_blocks = [block.text for block in message.content if hasattr(block, "text")]
         return "\n".join(text_blocks)

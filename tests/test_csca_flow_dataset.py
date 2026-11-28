@@ -28,16 +28,18 @@ import torch
 # Dataset Builder
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestDatasetBuilder:
 
+class TestDatasetBuilder:
     def test_add_seeds(self) -> None:
         from chemvision.data.dataset_builder import MolecularDatasetBuilder
+
         builder = MolecularDatasetBuilder(seed=42)
         n = builder.add_seeds()
         assert n >= 15, f"Expected ≥15 seed molecules, got {n}"
 
     def test_add_random_molecules(self) -> None:
         from chemvision.data.dataset_builder import MolecularDatasetBuilder
+
         builder = MolecularDatasetBuilder(seed=42)
         builder.add_seeds()
         n = builder.add_random_molecules(n=50)
@@ -45,6 +47,7 @@ class TestDatasetBuilder:
 
     def test_build_produces_parquet(self, tmp_path: Path) -> None:
         from chemvision.data.dataset_builder import MolecularDatasetBuilder
+
         builder = MolecularDatasetBuilder(seed=42)
         builder.add_seeds()
         builder.add_random_molecules(n=30)
@@ -60,6 +63,7 @@ class TestDatasetBuilder:
 
     def test_load_arrays(self, tmp_path: Path) -> None:
         from chemvision.data.dataset_builder import MolecularDatasetBuilder
+
         builder = MolecularDatasetBuilder(seed=42)
         builder.add_seeds()
         builder.add_random_molecules(n=20)
@@ -72,13 +76,14 @@ class TestDatasetBuilder:
 
     def test_reproducible_splits(self, tmp_path: Path) -> None:
         from chemvision.data.dataset_builder import MolecularDatasetBuilder
+
         builder1 = MolecularDatasetBuilder(seed=42)
         builder1.add_seeds()
-        stats1 = builder1.build(tmp_path / "ds1")
+        builder1.build(tmp_path / "ds1")
 
         builder2 = MolecularDatasetBuilder(seed=42)
         builder2.add_seeds()
-        stats2 = builder2.build(tmp_path / "ds2")
+        builder2.build(tmp_path / "ds2")
 
         fps1, _, _ = MolecularDatasetBuilder.load_arrays(tmp_path / "ds1")
         fps2, _, _ = MolecularDatasetBuilder.load_arrays(tmp_path / "ds2")
@@ -89,10 +94,12 @@ class TestDatasetBuilder:
 # CSCA Model — TRAINS ON CPU
 # ═══════════════════════════════════════════════════════════════════════════
 
+
 @pytest.fixture
 def training_data(tmp_path: Path):
     """Build a small training dataset."""
     from chemvision.data.dataset_builder import MolecularDatasetBuilder
+
     builder = MolecularDatasetBuilder(seed=42)
     builder.add_seeds()
     builder.add_random_molecules(n=80)
@@ -102,9 +109,9 @@ def training_data(tmp_path: Path):
 
 
 class TestCSCAModel:
-
     def test_model_forward(self) -> None:
         from chemvision.models.csca import CSCAModel, CSCAConfig
+
         model = CSCAModel(CSCAConfig(fp_dim=64, prop_dim=4, latent_dim=16, hidden_dim=32))
         fp = torch.randn(8, 64)
         props = torch.randn(8, 4)
@@ -114,6 +121,7 @@ class TestCSCAModel:
 
     def test_model_encodes_to_latent(self) -> None:
         from chemvision.models.csca import CSCAModel, CSCAConfig
+
         model = CSCAModel(CSCAConfig(fp_dim=64, prop_dim=4, latent_dim=16, hidden_dim=32))
         fp = torch.randn(5, 64)
         z = model.encode_fingerprint(fp)
@@ -126,32 +134,47 @@ class TestCSCAModel:
         """CRITICAL: verify the CSCA model actually learns (loss decreases)."""
         fps, props, _ = training_data
         from chemvision.models.csca import CSCATrainer, CSCAConfig
-        config = CSCAConfig(fp_dim=fps.shape[1], prop_dim=props.shape[1],
-                           latent_dim=32, hidden_dim=64, learning_rate=1e-3, seed=42)
+
+        config = CSCAConfig(
+            fp_dim=fps.shape[1],
+            prop_dim=props.shape[1],
+            latent_dim=32,
+            hidden_dim=64,
+            learning_rate=1e-3,
+            seed=42,
+        )
         trainer = CSCATrainer(config)
         result = trainer.train(fps, props, epochs=80, batch_size=32, patience=30, verbose=False)
 
         assert result.epochs >= 5, "Should train for at least 5 epochs"
-        assert result.final_loss < result.loss_history[0], \
+        assert result.final_loss < result.loss_history[0], (
             f"Loss should decrease: {result.loss_history[0]:.4f} → {result.final_loss:.4f}"
-        assert result.converged, f"Should converge. Loss history: {result.loss_history[:5]}...{result.loss_history[-3:]}"
+        )
+        assert result.converged, (
+            f"Should converge. Loss history: {result.loss_history[:5]}...{result.loss_history[-3:]}"
+        )
 
     def test_retrieval_accuracy(self, training_data) -> None:
         """After training, given a property vector, can we retrieve the correct molecule?"""
         fps, props, _ = training_data
         from chemvision.models.csca import CSCATrainer, CSCAConfig
-        config = CSCAConfig(fp_dim=fps.shape[1], prop_dim=props.shape[1],
-                           latent_dim=32, hidden_dim=64, seed=42)
+
+        config = CSCAConfig(
+            fp_dim=fps.shape[1], prop_dim=props.shape[1], latent_dim=32, hidden_dim=64, seed=42
+        )
         trainer = CSCATrainer(config)
         result = trainer.train(fps, props, epochs=80, batch_size=32, verbose=False)
-        assert result.val_retrieval_acc > 0.05, \
+        assert result.val_retrieval_acc > 0.05, (
             f"Retrieval accuracy too low: {result.val_retrieval_acc:.2%}"
+        )
 
     def test_retrieve_returns_indices(self, training_data) -> None:
         fps, props, _ = training_data
         from chemvision.models.csca import CSCATrainer, CSCAConfig
-        config = CSCAConfig(fp_dim=fps.shape[1], prop_dim=props.shape[1],
-                           latent_dim=32, hidden_dim=64, seed=42)
+
+        config = CSCAConfig(
+            fp_dim=fps.shape[1], prop_dim=props.shape[1], latent_dim=32, hidden_dim=64, seed=42
+        )
         trainer = CSCATrainer(config)
         trainer.train(fps, props, epochs=30, batch_size=32)
         results = trainer.retrieve(props[:3], fps, k=5)
@@ -162,8 +185,10 @@ class TestCSCAModel:
     def test_encode_latent_space(self, training_data) -> None:
         fps, props, _ = training_data
         from chemvision.models.csca import CSCATrainer, CSCAConfig
-        config = CSCAConfig(fp_dim=fps.shape[1], prop_dim=props.shape[1],
-                           latent_dim=32, hidden_dim=64, seed=42)
+
+        config = CSCAConfig(
+            fp_dim=fps.shape[1], prop_dim=props.shape[1], latent_dim=32, hidden_dim=64, seed=42
+        )
         trainer = CSCATrainer(config)
         trainer.train(fps, props, epochs=20, batch_size=32)
         z = trainer.encode(fps[:10])
@@ -173,8 +198,10 @@ class TestCSCAModel:
         """Same seed → same training result."""
         fps, props, _ = training_data
         from chemvision.models.csca import CSCATrainer, CSCAConfig
-        config = CSCAConfig(fp_dim=fps.shape[1], prop_dim=props.shape[1],
-                           latent_dim=16, hidden_dim=32, seed=99)
+
+        config = CSCAConfig(
+            fp_dim=fps.shape[1], prop_dim=props.shape[1], latent_dim=16, hidden_dim=32, seed=99
+        )
 
         t1 = CSCATrainer(config)
         r1 = t1.train(fps, props, epochs=20, batch_size=32)
@@ -182,18 +209,23 @@ class TestCSCAModel:
         t2 = CSCATrainer(CSCAConfig(**{**config.__dict__, "seed": 99}))
         r2 = t2.train(fps, props, epochs=20, batch_size=32)
 
-        assert r1.loss_history == pytest.approx(r2.loss_history, abs=1e-5), \
+        assert r1.loss_history == pytest.approx(r2.loss_history, abs=1e-5), (
             "Same seed should produce identical training"
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Conditional Flow Matcher — TRAINS ON CPU
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestFlowMatcher:
 
+class TestFlowMatcher:
     def test_vector_field_net_shapes(self) -> None:
-        from chemvision.generation._experimental.flow_matcher import _VectorFieldNet, FlowMatcherConfig
+        from chemvision.generation._experimental.flow_matcher import (
+            _VectorFieldNet,
+            FlowMatcherConfig,
+        )
+
         config = FlowMatcherConfig(fp_dim=64, cond_dim=4, hidden_dim=32, n_layers=2)
         net = _VectorFieldNet(config)
         x = torch.randn(8, 64)
@@ -205,25 +237,41 @@ class TestFlowMatcher:
     def test_train_converges(self, training_data) -> None:
         """CRITICAL: verify flow matcher loss decreases during training."""
         fps, props, _ = training_data
-        from chemvision.generation._experimental.flow_matcher import ConditionalFlowMatcher, FlowMatcherConfig
+        from chemvision.generation._experimental.flow_matcher import (
+            ConditionalFlowMatcher,
+            FlowMatcherConfig,
+        )
+
         config = FlowMatcherConfig(
-            fp_dim=fps.shape[1], cond_dim=props.shape[1],
-            hidden_dim=128, n_layers=2, learning_rate=5e-4, seed=42,
+            fp_dim=fps.shape[1],
+            cond_dim=props.shape[1],
+            hidden_dim=128,
+            n_layers=2,
+            learning_rate=5e-4,
+            seed=42,
         )
         cfm = ConditionalFlowMatcher(config)
         result = cfm.train(fps, props, epochs=60, batch_size=32, patience=25, verbose=False)
 
         assert result.epochs >= 5
-        assert result.final_loss < result.loss_history[0], \
+        assert result.final_loss < result.loss_history[0], (
             f"Flow matcher loss should decrease: {result.loss_history[0]:.4f} → {result.final_loss:.4f}"
+        )
 
     def test_sample_produces_fingerprints(self, training_data) -> None:
         """Generate molecules and verify output shape and validity."""
         fps, props, _ = training_data
-        from chemvision.generation._experimental.flow_matcher import ConditionalFlowMatcher, FlowMatcherConfig
+        from chemvision.generation._experimental.flow_matcher import (
+            ConditionalFlowMatcher,
+            FlowMatcherConfig,
+        )
+
         config = FlowMatcherConfig(
-            fp_dim=fps.shape[1], cond_dim=props.shape[1],
-            hidden_dim=64, n_layers=2, seed=42,
+            fp_dim=fps.shape[1],
+            cond_dim=props.shape[1],
+            hidden_dim=64,
+            n_layers=2,
+            seed=42,
         )
         cfm = ConditionalFlowMatcher(config)
         cfm.train(fps, props, epochs=30, batch_size=32)
@@ -240,10 +288,17 @@ class TestFlowMatcher:
 
     def test_generated_fingerprints_have_nonzero_bits(self, training_data) -> None:
         fps, props, _ = training_data
-        from chemvision.generation._experimental.flow_matcher import ConditionalFlowMatcher, FlowMatcherConfig
+        from chemvision.generation._experimental.flow_matcher import (
+            ConditionalFlowMatcher,
+            FlowMatcherConfig,
+        )
+
         config = FlowMatcherConfig(
-            fp_dim=fps.shape[1], cond_dim=props.shape[1],
-            hidden_dim=64, n_layers=2, seed=42,
+            fp_dim=fps.shape[1],
+            cond_dim=props.shape[1],
+            hidden_dim=64,
+            n_layers=2,
+            seed=42,
         )
         cfm = ConditionalFlowMatcher(config)
         cfm.train(fps, props, epochs=30, batch_size=32)
@@ -256,10 +311,17 @@ class TestFlowMatcher:
 
     def test_reproducibility(self, training_data) -> None:
         fps, props, _ = training_data
-        from chemvision.generation._experimental.flow_matcher import ConditionalFlowMatcher, FlowMatcherConfig
+        from chemvision.generation._experimental.flow_matcher import (
+            ConditionalFlowMatcher,
+            FlowMatcherConfig,
+        )
+
         config = FlowMatcherConfig(
-            fp_dim=fps.shape[1], cond_dim=props.shape[1],
-            hidden_dim=32, n_layers=1, seed=42,
+            fp_dim=fps.shape[1],
+            cond_dim=props.shape[1],
+            hidden_dim=32,
+            n_layers=1,
+            seed=42,
         )
         cfm1 = ConditionalFlowMatcher(config)
         r1 = cfm1.train(fps, props, epochs=15, batch_size=32)
@@ -274,14 +336,15 @@ class TestFlowMatcher:
 # Full pipeline: dataset → CSCA → flow matcher → generation → validation
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestFullPipeline:
 
+class TestFullPipeline:
     def test_end_to_end(self, tmp_path: Path) -> None:
         """Full pipeline: build data → train CSCA → train flow → generate → validate."""
         t0 = time.perf_counter()
 
         # 1. Build dataset
         from chemvision.data.dataset_builder import MolecularDatasetBuilder
+
         builder = MolecularDatasetBuilder(seed=42)
         builder.add_seeds()
         builder.add_random_molecules(n=60)
@@ -291,29 +354,43 @@ class TestFullPipeline:
 
         # 2. Train CSCA
         from chemvision.models.csca import CSCATrainer, CSCAConfig
+
         csca_config = CSCAConfig(
-            fp_dim=fps.shape[1], prop_dim=props.shape[1],
-            latent_dim=32, hidden_dim=64, seed=42,
+            fp_dim=fps.shape[1],
+            prop_dim=props.shape[1],
+            latent_dim=32,
+            hidden_dim=64,
+            seed=42,
         )
         csca_trainer = CSCATrainer(csca_config)
         csca_result = csca_trainer.train(fps, props, epochs=50, batch_size=32)
         assert csca_result.converged or csca_result.final_loss < csca_result.loss_history[0]
 
         # 3. Train Flow Matcher
-        from chemvision.generation._experimental.flow_matcher import ConditionalFlowMatcher, FlowMatcherConfig
+        from chemvision.generation._experimental.flow_matcher import (
+            ConditionalFlowMatcher,
+            FlowMatcherConfig,
+        )
+
         flow_config = FlowMatcherConfig(
-            fp_dim=fps.shape[1], cond_dim=props.shape[1],
-            hidden_dim=64, n_layers=2, seed=42,
+            fp_dim=fps.shape[1],
+            cond_dim=props.shape[1],
+            hidden_dim=64,
+            n_layers=2,
+            seed=42,
         )
         cfm = ConditionalFlowMatcher(flow_config)
         flow_result = cfm.train(fps, props, epochs=40, batch_size=32)
         assert flow_result.final_loss < flow_result.loss_history[0]
 
         # 4. Generate new molecules conditioned on target properties
-        target_props = np.array([
-            [200.0, 2.0, 60.0, 1, 3, 2, 1, 0.7],  # drug-like target
-            [150.0, 1.0, 40.0, 2, 2, 1, 0, 0.8],  # smaller drug-like
-        ], dtype=np.float32)
+        target_props = np.array(
+            [
+                [200.0, 2.0, 60.0, 1, 3, 2, 1, 0.7],  # drug-like target
+                [150.0, 1.0, 40.0, 2, 2, 1, 0, 0.8],  # smaller drug-like
+            ],
+            dtype=np.float32,
+        )
         generated = cfm.sample(target_props, n_steps=20)
         assert len(generated) == 2
 
@@ -324,6 +401,7 @@ class TestFullPipeline:
 
         # 6. Profile the pipeline
         from chemvision.eval.profiler import LatencyProfiler
+
         profiler = LatencyProfiler()
         profiler.record("dataset_build", 0)  # already timed above
         profiler.record("csca_train", 0)
@@ -331,10 +409,12 @@ class TestFullPipeline:
         profiler.record("generation", 0)
 
         elapsed = time.perf_counter() - t0
-        print(f"\n  Full pipeline: {elapsed:.1f}s "
-              f"(dataset={stats.n_total} mols, "
-              f"CSCA={csca_result.epochs} epochs, "
-              f"Flow={flow_result.epochs} epochs)")
+        print(
+            f"\n  Full pipeline: {elapsed:.1f}s "
+            f"(dataset={stats.n_total} mols, "
+            f"CSCA={csca_result.epochs} epochs, "
+            f"Flow={flow_result.epochs} epochs)"
+        )
         assert elapsed < 120, f"Full pipeline too slow: {elapsed:.0f}s"
 
 
@@ -342,10 +422,11 @@ class TestFullPipeline:
 # Reproducibility + seed propagation
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestReproducibility:
 
+class TestReproducibility:
     def test_global_seed(self) -> None:
         from chemvision.core.reproducibility import set_global_seed
+
         set_global_seed(123)
         a = np.random.rand(5)
         set_global_seed(123)
@@ -354,6 +435,7 @@ class TestReproducibility:
 
     def test_global_seed_torch(self) -> None:
         from chemvision.core.reproducibility import set_global_seed
+
         set_global_seed(456)
         a = torch.randn(5)
         set_global_seed(456)
@@ -365,10 +447,11 @@ class TestReproducibility:
 # Batch processing
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestBatchProcessor:
 
+class TestBatchProcessor:
     def test_encode_batch(self) -> None:
         from chemvision.core.batch import BatchProcessor
+
         proc = BatchProcessor(max_workers=2)
         smiles = ["CCO", "CC(=O)O", "c1ccccc1", "CC(C)Cc1ccc(cc1)C(C)C(=O)O"]
         result = proc.encode_batch(smiles, chunk_size=2)
@@ -376,6 +459,7 @@ class TestBatchProcessor:
 
     def test_predict_batch(self) -> None:
         from chemvision.core.batch import BatchProcessor
+
         proc = BatchProcessor(max_workers=2)
         smiles = ["CCO", "CC(=O)O", "c1ccccc1"]
         results = proc.predict_batch(smiles)

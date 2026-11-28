@@ -1,16 +1,13 @@
 """Tests covering the 6 production gaps:
-  Gap 1: Model registry + experiment tracker
-  Gap 2: cli.py, audit/run.py, paper_loader.py (0% coverage)
-  Gap 5: Async parallel skill execution
-  Gap 6: HNSW vector store backend
+Gap 1: Model registry + experiment tracker
+Gap 2: cli.py, audit/run.py, paper_loader.py (0% coverage)
+Gap 5: Async parallel skill execution
+Gap 6: HNSW vector store backend
 """
 
 from __future__ import annotations
 
-import json
-import tempfile
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
@@ -20,10 +17,11 @@ import pytest
 # Gap 1: Model Registry + Experiment Tracker
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestExperimentTracker:
 
+class TestExperimentTracker:
     def test_start_and_end_run(self, tmp_path: Path) -> None:
         from chemvision.core.registry import ExperimentTracker
+
         tracker = ExperimentTracker(tmp_path / "experiments")
         run = tracker.start_run("csca_v1", hyperparams={"lr": 1e-3}, tags=["test"])
         assert run.status == "running"
@@ -38,6 +36,7 @@ class TestExperimentTracker:
     def test_list_runs(self, tmp_path: Path) -> None:
         import time
         from chemvision.core.registry import ExperimentTracker
+
         tracker = ExperimentTracker(tmp_path / "exp")
         tracker.start_run("a")
         time.sleep(0.001)  # ensure unique microsecond timestamps
@@ -50,6 +49,7 @@ class TestExperimentTracker:
     def test_compare_runs(self, tmp_path: Path) -> None:
         import time
         from chemvision.core.registry import ExperimentTracker
+
         tracker = ExperimentTracker(tmp_path / "exp")
         r1 = tracker.start_run("exp", hyperparams={"lr": 0.01})
         time.sleep(0.001)
@@ -64,6 +64,7 @@ class TestExperimentTracker:
 
     def test_log_artifact(self, tmp_path: Path) -> None:
         from chemvision.core.registry import ExperimentTracker
+
         tracker = ExperimentTracker(tmp_path / "exp")
         run = tracker.start_run("test")
         tracker.log_artifact(run.run_id, "/path/to/model.pt")
@@ -73,15 +74,16 @@ class TestExperimentTracker:
 
     def test_missing_run_raises(self, tmp_path: Path) -> None:
         from chemvision.core.registry import ExperimentTracker
+
         tracker = ExperimentTracker(tmp_path / "exp")
         with pytest.raises(KeyError):
             tracker.log_metrics("nonexistent", {"x": 1})
 
 
 class TestModelRegistry:
-
     def test_register_and_retrieve(self, tmp_path: Path) -> None:
         from chemvision.core.registry import ModelRegistry
+
         registry = ModelRegistry(tmp_path / "registry")
 
         # Create a fake checkpoint
@@ -99,6 +101,7 @@ class TestModelRegistry:
 
     def test_versioning(self, tmp_path: Path) -> None:
         from chemvision.core.registry import ModelRegistry
+
         registry = ModelRegistry(tmp_path / "registry")
         cp = tmp_path / "model.pt"
         cp.write_text("v1")
@@ -110,16 +113,20 @@ class TestModelRegistry:
 
     def test_list_models(self, tmp_path: Path) -> None:
         from chemvision.core.registry import ModelRegistry
+
         registry = ModelRegistry(tmp_path / "registry")
-        cp = tmp_path / "model.pt"; cp.write_text("x")
+        cp = tmp_path / "model.pt"
+        cp.write_text("x")
         registry.register("csca", str(cp))
         registry.register("flow", str(cp))
         assert sorted(registry.list_models()) == ["csca", "flow"]
 
     def test_compare(self, tmp_path: Path) -> None:
         from chemvision.core.registry import ModelRegistry
+
         registry = ModelRegistry(tmp_path / "registry")
-        cp = tmp_path / "model.pt"; cp.write_text("x")
+        cp = tmp_path / "model.pt"
+        cp.write_text("x")
         registry.register("m", str(cp), metrics={"loss": 0.5})
         cp.write_text("y")
         registry.register("m", str(cp), metrics={"loss": 0.3})
@@ -129,6 +136,7 @@ class TestModelRegistry:
 
     def test_missing_checkpoint_raises(self, tmp_path: Path) -> None:
         from chemvision.core.registry import ModelRegistry
+
         registry = ModelRegistry(tmp_path / "registry")
         with pytest.raises(FileNotFoundError):
             registry.register("m", "/nonexistent/model.pt")
@@ -138,11 +146,12 @@ class TestModelRegistry:
 # Gap 2: cli.py tests
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestCLI:
 
+class TestCLI:
     def test_serve_command_exists(self) -> None:
         from typer.testing import CliRunner
         from chemvision.cli import app
+
         runner = CliRunner()
         result = runner.invoke(app, ["serve", "--help"])
         assert result.exit_code == 0
@@ -151,6 +160,7 @@ class TestCLI:
     def test_audit_command_exists(self) -> None:
         from typer.testing import CliRunner
         from chemvision.cli import app
+
         runner = CliRunner()
         result = runner.invoke(app, ["audit", "--help"])
         assert result.exit_code == 0
@@ -158,6 +168,7 @@ class TestCLI:
     def test_reason_command_exists(self) -> None:
         from typer.testing import CliRunner
         from chemvision.cli import app
+
         runner = CliRunner()
         result = runner.invoke(app, ["reason", "--help"])
         assert result.exit_code == 0
@@ -167,14 +178,16 @@ class TestCLI:
 # Gap 2: paper_loader.py tests
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestPaperLoader:
 
+class TestPaperLoader:
     def test_module_imports(self) -> None:
         from chemvision.data import paper_loader
+
         assert hasattr(paper_loader, "fetch_figures")
 
     def test_fetch_figures_bad_id_returns_empty(self, tmp_path: Path) -> None:
         from chemvision.data.paper_loader import fetch_figures
+
         # Non-existent arXiv ID should return empty list (not crash)
         try:
             result = fetch_figures("0000.00000", output_dir=tmp_path, max_figures=1)
@@ -188,21 +201,27 @@ class TestPaperLoader:
 # Gap 2: audit/run.py tests
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestAuditRun:
 
+class TestAuditRun:
     def test_module_imports(self) -> None:
         from chemvision.audit import run
-        assert hasattr(run, "main") or hasattr(run, "parse_args") or callable(getattr(run, "main", None))
+
+        assert (
+            hasattr(run, "main")
+            or hasattr(run, "parse_args")
+            or callable(getattr(run, "main", None))
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Gap 6: HNSW vector store
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestHNSWVectorStore:
 
+class TestHNSWVectorStore:
     def test_hnsw_backend_activates(self) -> None:
         from chemvision.retrieval.vector_store import MoleculeVectorStore
+
         store = MoleculeVectorStore(dim=64, use_hnsw=True)
         rng = np.random.RandomState(42)
         # Add >100 elements to trigger HNSW
@@ -213,6 +232,7 @@ class TestHNSWVectorStore:
 
     def test_hnsw_search_correctness(self) -> None:
         from chemvision.retrieval.vector_store import MoleculeVectorStore
+
         store = MoleculeVectorStore(dim=64, use_hnsw=True)
         rng = np.random.RandomState(42)
         embeddings = []
@@ -229,6 +249,7 @@ class TestHNSWVectorStore:
 
     def test_numpy_fallback_for_small_stores(self) -> None:
         from chemvision.retrieval.vector_store import MoleculeVectorStore
+
         store = MoleculeVectorStore(dim=64, use_hnsw=True)
         rng = np.random.RandomState(42)
         for i in range(10):
@@ -238,6 +259,7 @@ class TestHNSWVectorStore:
     def test_hnsw_vs_exact_agreement(self) -> None:
         """HNSW approximate results should mostly agree with exact search."""
         from chemvision.retrieval.vector_store import MoleculeVectorStore
+
         rng = np.random.RandomState(42)
         dim = 64
 
@@ -260,6 +282,7 @@ class TestHNSWVectorStore:
         """10K molecules should search in <5ms."""
         import time
         from chemvision.retrieval.vector_store import MoleculeVectorStore
+
         store = MoleculeVectorStore(dim=256, use_hnsw=True)
         rng = np.random.RandomState(42)
         embs = rng.randn(10_000, 256).astype(np.float32)
@@ -282,8 +305,8 @@ class TestHNSWVectorStore:
 # Gap 4: Zero print() in production code
 # ═══════════════════════════════════════════════════════════════════════════
 
-class TestNoPrintStatements:
 
+class TestNoPrintStatements:
     def test_no_bare_print_in_production(self) -> None:
         """Verify no bare print() calls exist in chemvision/ production code."""
         import ast
@@ -308,6 +331,7 @@ class TestNoPrintStatements:
     def test_no_type_ignore_regressions(self) -> None:
         """Count type: ignore comments — should be <=8 (only for optional imports)."""
         from pathlib import Path
+
         count = 0
         for py_file in Path("chemvision").rglob("*.py"):
             if "__pycache__" in str(py_file) or "_experimental" in str(py_file):

@@ -13,7 +13,7 @@ from __future__ import annotations
 import io
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import requests
@@ -26,11 +26,11 @@ logger = logging.getLogger(__name__)
 class PaperFigure:
     """A single figure extracted from a paper PDF."""
 
-    figure_index: int          # 1-based
-    page_num: int              # 0-based page in the PDF
+    figure_index: int  # 1-based
+    page_num: int  # 0-based page in the PDF
     image: PILImage.Image
     caption: str = ""
-    image_path: str = ""       # set after saving to disk
+    image_path: str = ""  # set after saving to disk
 
 
 def fetch_figures(
@@ -116,10 +116,10 @@ def _resolve_doi(doi: str) -> str | None:
         data = r.json()
         best = data.get("best_oa_location") or {}
         if best.get("url_for_pdf"):
-            return best["url_for_pdf"]
+            return str(best["url_for_pdf"])
         for loc in data.get("oa_locations", []):
             if loc.get("url_for_pdf"):
-                return loc["url_for_pdf"]
+                return str(loc["url_for_pdf"])
     except (requests.RequestException, TimeoutError) as exc:
         logger.error("Unpaywall lookup failed for DOI %s: %s", doi, exc)
     except (KeyError, ValueError) as exc:

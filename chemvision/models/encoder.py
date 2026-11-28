@@ -93,8 +93,7 @@ class DynamicResolutionEncoder:
             from transformers import AutoModel, AutoProcessor
         except ImportError as exc:
             raise ImportError(
-                "transformers and torch are required. "
-                "Install with: pip install transformers torch"
+                "transformers and torch are required. Install with: pip install transformers torch"
             ) from exc
 
         cfg = self.config
@@ -189,9 +188,7 @@ class DynamicResolutionEncoder:
             resized = patch.resize((64, 64))
             # PIL → numpy → torch, normalise to [0, 1]
             arr = np.array(resized.convert("RGB")).astype(np.float32) / 255.0
-            tensor = (
-                torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).to(self.config.device)
-            )
+            tensor = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).to(self.config.device)
             tensor = tensor.requires_grad_(True)
 
             scalar = self._scorer(tensor).sum()

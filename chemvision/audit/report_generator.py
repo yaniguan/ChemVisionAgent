@@ -6,9 +6,8 @@ import base64
 import math
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
-from chemvision.audit.degradation import DegradationResult, ReliabilityEnvelope
+from chemvision.audit.degradation import ReliabilityEnvelope
 from chemvision.audit.matrix import CapabilityMatrix
 
 
@@ -20,40 +19,40 @@ _ACCURACY_TIERS = [
     (0.85, "**Production-ready** — deploy with standard monitoring."),
     (0.70, "**Supervised deployment** — require human review for edge cases."),
     (0.50, "**Research / exploration** — not suitable for automated production."),
-    (0.0,  "**Not recommended** — insufficient capability for this task."),
+    (0.0, "**Not recommended** — insufficient capability for this task."),
 ]
 
 _ROBUSTNESS_TIERS = {
-    "high":     "Robust ✔",
+    "high": "Robust ✔",
     "moderate": "Moderate ⚠",
-    "low":      "Sensitive ✘",
+    "low": "Sensitive ✘",
 }
 
 _DEGRADATION_GUIDANCE: dict[str, dict[str, str]] = {
     "gaussian_noise": {
-        "high":     "Deploy confidently in noisy acquisition environments.",
+        "high": "Deploy confidently in noisy acquisition environments.",
         "moderate": "Pre-process with denoising before inference.",
-        "low":      "Ensure clean image acquisition; model is noise-sensitive.",
+        "low": "Ensure clean image acquisition; model is noise-sensitive.",
     },
     "jpeg_compression": {
-        "high":     "Tolerates heavily compressed images; safe for web delivery.",
+        "high": "Tolerates heavily compressed images; safe for web delivery.",
         "moderate": "Use quality ≥ 60 for reliable results.",
-        "low":      "Require lossless or near-lossless image formats.",
+        "low": "Require lossless or near-lossless image formats.",
     },
     "occlusion": {
-        "high":     "Handles partial obstructions; suitable for microscopy with debris.",
+        "high": "Handles partial obstructions; suitable for microscopy with debris.",
         "moderate": "Acceptable when occlusion < 20 % of the region of interest.",
-        "low":      "Ensure full visibility of target region before inference.",
+        "low": "Ensure full visibility of target region before inference.",
     },
     "downsampling": {
-        "high":     "Robust to low-resolution inputs; suitable for thumbnail analysis.",
+        "high": "Robust to low-resolution inputs; suitable for thumbnail analysis.",
         "moderate": "Recommend ≥ 50 % of native resolution for reliable inference.",
-        "low":      "Use full-resolution images; model degrades rapidly when downsampled.",
+        "low": "Use full-resolution images; model degrades rapidly when downsampled.",
     },
     "color_shift": {
-        "high":     "Stable across staining variations and colour-calibration drift.",
+        "high": "Stable across staining variations and colour-calibration drift.",
         "moderate": "Apply colour normalisation for cross-instrument comparisons.",
-        "low":      "Standardise colour calibration; model is colour-sensitive.",
+        "low": "Standardise colour calibration; model is colour-sensitive.",
     },
 }
 
@@ -134,11 +133,7 @@ class AuditReportGenerator:
     # ------------------------------------------------------------------
 
     def _section_header(self) -> str:
-        model_name = (
-            self.envelope.model_name
-            if self.envelope
-            else "unknown"
-        )
+        model_name = self.envelope.model_name if self.envelope else "unknown"
         now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         return (
             f"# ChemVision VLM Capability Audit Report\n\n"
@@ -197,10 +192,7 @@ class AuditReportGenerator:
         # Per-task accuracy-based recommendations
         parts.append("### 4.1 By Task Type\n")
         for t in self.matrix.TASK_TYPES:
-            scores = [
-                self.matrix.get_score(t, d)
-                for d in self.matrix.DIFFICULTIES
-            ]
+            scores = [self.matrix.get_score(t, d) for d in self.matrix.DIFFICULTIES]
             valid = [s for s in scores if not math.isnan(s)]
             mean = sum(valid) / len(valid) if valid else math.nan
 
@@ -211,9 +203,7 @@ class AuditReportGenerator:
         if self.envelope is not None:
             parts.append("\n### 4.2 By Degradation Type\n")
             for deg_type, res in self.envelope.results.items():
-                guidance = _DEGRADATION_GUIDANCE.get(deg_type, {}).get(
-                    res.robustness_label, ""
-                )
+                guidance = _DEGRADATION_GUIDANCE.get(deg_type, {}).get(res.robustness_label, "")
                 rob = _ROBUSTNESS_TIERS.get(res.robustness_label, res.robustness_label)
                 parts.append(f"**`{deg_type}`** [{rob}] — {guidance}")
 

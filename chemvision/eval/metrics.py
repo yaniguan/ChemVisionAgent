@@ -12,7 +12,6 @@ latency_ms) tuples — no network calls or model inference required.
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -39,7 +38,7 @@ class SkillMetrics:
     max_error: float | None = None
 
     # Calibration metrics
-    ece: float | None = None              # Expected Calibration Error
+    ece: float | None = None  # Expected Calibration Error
     mean_confidence: float | None = None
     confidence_accuracy_gap: float | None = None  # |mean_conf - accuracy|
 
@@ -102,10 +101,16 @@ class MetricsSuite:
         latency_ms: float | None = None,
         is_numeric: bool = False,
     ) -> None:
-        self._samples.append(EvalSample(
-            skill_name=skill_name, predicted=predicted, ground_truth=ground_truth,
-            confidence=confidence, latency_ms=latency_ms, is_numeric=is_numeric,
-        ))
+        self._samples.append(
+            EvalSample(
+                skill_name=skill_name,
+                predicted=predicted,
+                ground_truth=ground_truth,
+                confidence=confidence,
+                latency_ms=latency_ms,
+                is_numeric=is_numeric,
+            )
+        )
 
     def add_numeric(
         self,
@@ -131,7 +136,8 @@ class MetricsSuite:
 
             # Classification: exact match (string comparison)
             correct = sum(
-                1 for s in samples
+                1
+                for s in samples
                 if str(s.predicted).strip().lower() == str(s.ground_truth).strip().lower()
             )
             sm.accuracy = correct / len(samples) if samples else 0.0
@@ -150,9 +156,9 @@ class MetricsSuite:
                 truths = np.array([float(s.ground_truth) for s in numeric])
                 errors = preds - truths
                 sm.mae = float(np.mean(np.abs(errors)))
-                sm.rmse = float(np.sqrt(np.mean(errors ** 2)))
+                sm.rmse = float(np.sqrt(np.mean(errors**2)))
                 sm.max_error = float(np.max(np.abs(errors)))
-                ss_res = np.sum(errors ** 2)
+                ss_res = np.sum(errors**2)
                 ss_tot = np.sum((truths - np.mean(truths)) ** 2)
                 sm.r_squared = float(1.0 - ss_res / ss_tot) if ss_tot > 0 else None
 
@@ -160,10 +166,14 @@ class MetricsSuite:
             with_conf = [s for s in samples if s.confidence is not None]
             if with_conf:
                 confs = np.array([s.confidence for s in with_conf])
-                accs = np.array([
-                    1.0 if str(s.predicted).strip().lower() == str(s.ground_truth).strip().lower() else 0.0
-                    for s in with_conf
-                ])
+                accs = np.array(
+                    [
+                        1.0
+                        if str(s.predicted).strip().lower() == str(s.ground_truth).strip().lower()
+                        else 0.0
+                        for s in with_conf
+                    ]
+                )
                 sm.mean_confidence = float(np.mean(confs))
                 sm.confidence_accuracy_gap = abs(sm.mean_confidence - sm.accuracy)
                 sm.ece = self._compute_ece(confs, accs)
@@ -195,7 +205,8 @@ class MetricsSuite:
         all_confs = [s.confidence for s in self._samples if s.confidence is not None]
         all_accs = [
             1.0 if str(s.predicted).strip().lower() == str(s.ground_truth).strip().lower() else 0.0
-            for s in self._samples if s.confidence is not None
+            for s in self._samples
+            if s.confidence is not None
         ]
         if all_confs:
             result.overall_ece = self._compute_ece(np.array(all_confs), np.array(all_accs))

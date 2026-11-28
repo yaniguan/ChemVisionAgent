@@ -57,9 +57,7 @@ def _load_yaml(path: Path) -> dict[str, Any]:
     try:
         import yaml
     except ImportError as exc:
-        raise ImportError(
-            "pyyaml is required. Install with: pip install pyyaml"
-        ) from exc
+        raise ImportError("pyyaml is required. Install with: pip install pyyaml") from exc
     with open(path) as fh:
         return yaml.safe_load(fh)
 

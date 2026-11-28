@@ -44,11 +44,12 @@ class BatchProcessor:
         into memory at once for very large molecule sets.
         """
         from chemvision.models.mol_encoder import MolecularEncoder
+
         encoder = MolecularEncoder()
 
         chunks: list[np.ndarray] = []
         for i in range(0, len(smiles_list), chunk_size):
-            chunk = smiles_list[i:i + chunk_size]
+            chunk = smiles_list[i : i + chunk_size]
             embeddings = np.stack([encoder.encode(s) for s in chunk])
             chunks.append(embeddings)
 
@@ -60,5 +61,6 @@ class BatchProcessor:
     ) -> list[Any]:
         """Predict properties for a list of SMILES in parallel."""
         from chemvision.generation.property_predictor import PropertyPredictor
+
         predictor = PropertyPredictor(use_mace=False)
         return self.map(predictor.predict, smiles_list)

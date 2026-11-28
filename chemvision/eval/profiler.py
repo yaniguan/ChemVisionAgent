@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
-from dataclasses import dataclass, field
-from typing import Any, Callable
+from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -57,7 +57,7 @@ class LatencyProfiler:
             self._timings = timings
             self._start: float = 0.0
 
-        def __enter__(self) -> "_Timer":
+        def __enter__(self) -> LatencyProfiler._Timer:
             self._start = time.perf_counter()
             return self
 

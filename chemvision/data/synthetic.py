@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import logging
 import random
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Literal, NamedTuple
@@ -77,7 +76,7 @@ class ParsedStructure:
 
     @property
     def chemical_formula(self) -> str:
-        return self.atoms.get_chemical_formula()
+        return str(self.atoms.get_chemical_formula())
 
     @property
     def atom_symbols(self) -> list[str]:
@@ -252,42 +251,63 @@ def _build_template_pool(
 
     # Per-element atom-count questions (easy)
     for elem, count in structure.atom_counts.items():
-        templates.append((
-            f"How many {elem} atoms are present in this structure?",
-            # Default args capture loop variables correctly
-            lambda s, _e=elem, _c=count: str(_c),
-            "easy",
-        ))
+
+        def _make_count_fn(c: int) -> Callable[[ParsedStructure], str]:
+            return lambda _s: str(c)
+
+        templates.append(
+            (
+                f"How many {elem} atoms are present in this structure?",
+                _make_count_fn(count),
+                "easy",
+            )
+        )
 
     # Energy-dependent questions (medium) — only if DFT energy is available
     if structure.total_energy is not None:
-        templates.extend([
-            (
-                "What is the total DFT energy of this structure in eV?",
-                lambda s: f"{s.total_energy:.4f} eV" if s.total_energy is not None else "N/A",
-                "medium",
-            ),
-            (
-                "What is the DFT energy per atom of this structure in eV/atom?",
-                lambda s: f"{s.total_energy / s.n_atoms:.4f} eV/atom" if s.total_energy is not None else "N/A",
-                "medium",
-            ),
-        ])
+        templates.extend(
+            [
+                (
+                    "What is the total DFT energy of this structure in eV?",
+                    lambda s: f"{s.total_energy:.4f} eV" if s.total_energy is not None else "N/A",
+                    "medium",
+                ),
+                (
+                    "What is the DFT energy per atom of this structure in eV/atom?",
+                    lambda s: (
+                        f"{s.total_energy / s.n_atoms:.4f} eV/atom"
+                        if s.total_energy is not None
+                        else "N/A"
+                    ),
+                    "medium",
+                ),
+            ]
+        )
 
     # Force-dependent questions (hard) — only if forces are available
     if structure.has_forces:
-        templates.extend([
-            (
-                "What is the mean force magnitude on all atoms in eV/Å?",
-                lambda s: f"{s.mean_force_magnitude:.4f} eV/Å" if s.mean_force_magnitude is not None else "N/A",
-                "hard",
-            ),
-            (
-                "What is the maximum atomic force magnitude in eV/Å?",
-                lambda s: f"{s.max_force_magnitude:.4f} eV/Å" if s.max_force_magnitude is not None else "N/A",
-                "hard",
-            ),
-        ])
+        templates.extend(
+            [
+                (
+                    "What is the mean force magnitude on all atoms in eV/Å?",
+                    lambda s: (
+                        f"{s.mean_force_magnitude:.4f} eV/Å"
+                        if s.mean_force_magnitude is not None
+                        else "N/A"
+                    ),
+                    "hard",
+                ),
+                (
+                    "What is the maximum atomic force magnitude in eV/Å?",
+                    lambda s: (
+                        f"{s.max_force_magnitude:.4f} eV/Å"
+                        if s.max_force_magnitude is not None
+                        else "N/A"
+                    ),
+                    "hard",
+                ),
+            ]
+        )
 
     return templates
 
@@ -527,6 +547,7 @@ class SyntheticGenerator:
         """
         try:
             import matplotlib
+
             matplotlib.use("Agg")
             import matplotlib.pyplot as plt
             from ase.visualize.plot import plot_atoms

@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 # Try to import hnswlib for fast ANN search
 try:
     import hnswlib
+
     _HAS_HNSW = True
 except ImportError:
     _HAS_HNSW = False
@@ -56,9 +57,10 @@ class MoleculeVectorStore:
         self._metadata: list[dict[str, Any]] = []
         self._persistent = persistent
 
-        # HNSW index (built lazily on first search if >1000 elements)
+        # HNSW index (built lazily on first search if >100 elements)
         self._hnsw_index: Any = None
-        self._use_hnsw = use_hnsw and _HAS_HNSW
+        self._matrix_cache: np.ndarray | None = None
+        self._use_hnsw = use_hnsw
         self._max_elements = max_elements
         self._ef_construction = ef_construction
         self._M = M
@@ -67,6 +69,7 @@ class MoleculeVectorStore:
         if persistent:
             try:
                 import chromadb
+
                 self._chroma = chromadb.PersistentClient(path=persist_dir)
                 self._col = self._chroma.get_or_create_collection(
                     "molecules", metadata={"hnsw:space": "cosine"}
@@ -81,11 +84,12 @@ class MoleculeVectorStore:
     def add(self, name: str, embedding: np.ndarray, metadata: dict[str, Any] | None = None) -> None:
         """Add one molecule to the store."""
         meta = metadata or {}
-        norm = embedding / (np.linalg.norm(embedding) + 1e-9)
+        norm = (embedding / (np.linalg.norm(embedding) + 1e-9)).astype(np.float32, copy=False)
         self._names.append(name)
         self._embeddings.append(norm)
         self._metadata.append(meta)
         self._hnsw_dirty = True
+        self._matrix_cache = None
 
         if self._persistent:
             self._col.upsert(
@@ -129,17 +133,24 @@ class MoleculeVectorStore:
         return self._search_exact(q, k)
 
     def _search_exact(self, q: np.ndarray, k: int) -> list[dict[str, Any]]:
-        """O(N) exact cosine similarity search."""
-        matrix = np.stack(self._embeddings)
-        scores = matrix @ q
-        idx = np.argsort(-scores)[:k]
+        """Vectorised exact cosine similarity search with cached contiguous matrix."""
+        if self._matrix_cache is None:
+            self._matrix_cache = np.ascontiguousarray(np.stack(self._embeddings), dtype=np.float32)
+        scores = self._matrix_cache @ q.astype(np.float32, copy=False)
+        if k < len(scores):
+            part = np.argpartition(-scores, k)[:k]
+            idx = part[np.argsort(-scores[part])]
+        else:
+            idx = np.argsort(-scores)[:k]
         return [
-            {"name": self._names[i], "score": float(scores[i]), **self._metadata[i]}
-            for i in idx
+            {"name": self._names[i], "score": float(scores[i]), **self._metadata[i]} for i in idx
         ]
 
     def _search_hnsw(self, q: np.ndarray, k: int) -> list[dict[str, Any]]:
-        """O(log N) approximate nearest neighbor via hnswlib."""
+        """O(log N) approximate nearest neighbor via hnswlib (or vectorised BLAS fallback on Windows)."""
+        if not _HAS_HNSW:
+            return self._search_exact(q, k)
+
         if self._hnsw_dirty:
             self._rebuild_hnsw()
 
@@ -148,9 +159,7 @@ class MoleculeVectorStore:
         for idx, dist in zip(labels[0], distances[0]):
             # hnswlib with cosine space returns 1 - cosine_similarity
             score = 1.0 - dist
-            results.append(
-                {"name": self._names[idx], "score": float(score), **self._metadata[idx]}
-            )
+            results.append({"name": self._names[idx], "score": float(score), **self._metadata[idx]})
         return results
 
     def _rebuild_hnsw(self) -> None:
@@ -203,3 +212,4 @@ class MoleculeVectorStore:
         self._names = meta["names"]
         self._metadata = meta["metadata"]
         self._hnsw_dirty = True
+        self._matrix_cache = None

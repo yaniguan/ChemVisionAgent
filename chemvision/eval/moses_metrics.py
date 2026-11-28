@@ -19,6 +19,7 @@ Reference: https://github.com/molecularsets/moses
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -39,13 +40,13 @@ class MOSESMetrics:
     n_unique: int = 0
     n_novel: int = 0
 
-    validity: float = 0.0          # valid / generated
-    uniqueness: float = 0.0        # unique / valid
-    novelty: float = 0.0           # novel / unique
-    int_div_1: float = 0.0         # 1 - mean pairwise Tanimoto
-    int_div_2: float = 0.0         # sqrt variant
-    fcd: float = 0.0               # proper Frechet ChemNet Distance (lower = more realistic)
-    fcd_proxy: float = 0.0         # old proxy: norm of mean difference (kept for backwards compat)
+    validity: float = 0.0  # valid / generated
+    uniqueness: float = 0.0  # unique / valid
+    novelty: float = 0.0  # novel / unique
+    int_div_1: float = 0.0  # 1 - mean pairwise Tanimoto
+    int_div_2: float = 0.0  # sqrt variant
+    fcd: float = 0.0  # proper Frechet ChemNet Distance (lower = more realistic)
+    fcd_proxy: float = 0.0  # old proxy: norm of mean difference (kept for backwards compat)
     scaffold_diversity: float = 0.0  # fraction of unique Murcko scaffolds
 
     # Property distribution metrics
@@ -89,7 +90,9 @@ def _compute_fcd(fps_train: np.ndarray, fps_gen: np.ndarray) -> float:
 
     # Product of covariances
     from scipy.linalg import sqrtm
-    covmean, _ = sqrtm(sigma1 @ sigma2, disp=False)
+
+    covmean_res = sqrtm(sigma1 @ sigma2)
+    covmean = covmean_res[0] if isinstance(covmean_res, tuple) else covmean_res
 
     # Numerical stability
     if np.iscomplexobj(covmean):
@@ -102,6 +105,7 @@ def _compute_fcd(fps_train: np.ndarray, fps_gen: np.ndarray) -> float:
 def _scaffold_diversity(smiles_list: list[str]) -> float:
     """Fraction of unique Murcko scaffolds."""
     from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
+
     scaffolds = set()
     valid = 0
     for smi in smiles_list:
@@ -115,8 +119,8 @@ def _scaffold_diversity(smiles_list: list[str]) -> float:
 
 
 def compute_moses_metrics(
-    generated_smiles: list[str | None],
-    training_smiles: list[str] | None = None,
+    generated_smiles: Sequence[str | None],
+    training_smiles: Sequence[str] | None = None,
     n_jobs: int = 1,
 ) -> MOSESMetrics:
     """Compute full MOSES benchmark metrics for a set of generated SMILES.
@@ -159,8 +163,11 @@ def compute_moses_metrics(
 
     # 3. Novelty
     if training_smiles is not None:
-        train_set = set(Chem.MolToSmiles(Chem.MolFromSmiles(s))
-                       for s in training_smiles if Chem.MolFromSmiles(s) is not None)
+        train_set = set(
+            Chem.MolToSmiles(Chem.MolFromSmiles(s))
+            for s in training_smiles
+            if Chem.MolFromSmiles(s) is not None
+        )
         novel = [s for s in unique_smiles if s not in train_set]
         result.n_novel = len(novel)
         result.novelty = result.n_novel / max(result.n_unique, 1)
@@ -234,6 +241,7 @@ def compute_moses_metrics(
             logps.append(Descriptors.MolLogP(mol))
             try:
                 from rdkit.Chem import QED
+
                 qeds.append(QED.qed(mol))
             except ImportError:
                 break  # no QED module — skip all

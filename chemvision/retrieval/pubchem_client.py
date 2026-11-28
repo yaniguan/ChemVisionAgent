@@ -10,6 +10,7 @@ import functools
 import logging
 import time
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
@@ -91,7 +92,7 @@ class PubChemClient:
 
     @functools.lru_cache(maxsize=256)
     def _fetch_props(self, id_type: str, identifier: str) -> dict[str, Any]:
-        url = f"{_BASE}/compound/{id_type}/{requests.utils.quote(identifier)}/property/{_PROPS}/JSON"
+        url = f"{_BASE}/compound/{id_type}/{quote(identifier, safe='')}/property/{_PROPS}/JSON"
         try:
             resp = self._session.get(url, timeout=self.timeout)
             resp.raise_for_status()
@@ -107,13 +108,14 @@ class PubChemClient:
     def _similar_cids(self, smiles: str, threshold: int, max_results: int) -> list[int]:
         url = (
             f"{_BASE}/compound/fastsimilarity_2d/smiles/"
-            f"{requests.utils.quote(smiles)}/cids/JSON"
+            f"{quote(smiles, safe='')}/cids/JSON"
             f"?Threshold={threshold}&MaxRecords={max_results}"
         )
         try:
             resp = self._session.get(url, timeout=self.timeout)
             resp.raise_for_status()
-            return resp.json()["IdentifierList"]["CID"][:max_results]
+            raw_cids = resp.json()["IdentifierList"]["CID"][:max_results]
+            return [int(c) for c in raw_cids]
         except (requests.RequestException, TimeoutError) as exc:
             logger.error("PubChem similarity search failed for %r: %s", smiles, exc)
             return []

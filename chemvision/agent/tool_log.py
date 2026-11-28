@@ -16,9 +16,7 @@ class ToolCallLog(BaseModel):
         default_factory=dict,
         description="Keyword arguments passed to the skill (image paths serialised as strings).",
     )
-    output_summary: str = Field(
-        ..., description="Human-readable summary of the skill output."
-    )
+    output_summary: str = Field(..., description="Human-readable summary of the skill output.")
     confidence: float | None = Field(
         None, ge=0.0, le=1.0, description="Confidence score returned by the skill (0–1)."
     )

@@ -32,10 +32,10 @@ import sys
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
-import matplotlib.ticker as mticker
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -53,28 +53,30 @@ with open(RESULTS / "scientific_results.json") as f:
     sci = json.load(f)
 
 # ── Style ──────────────────────────────────────────────────────────────────
-plt.rcParams.update({
-    "font.family": "sans-serif",
-    "font.size": 11,
-    "axes.titlesize": 14,
-    "axes.labelsize": 12,
-    "figure.facecolor": "white",
-    "axes.facecolor": "#fafafa",
-    "savefig.facecolor": "white",
-    "axes.grid": True,
-    "grid.alpha": 0.25,
-    "grid.linestyle": "--",
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-})
+plt.rcParams.update(
+    {
+        "font.family": "sans-serif",
+        "font.size": 11,
+        "axes.titlesize": 14,
+        "axes.labelsize": 12,
+        "figure.facecolor": "white",
+        "axes.facecolor": "#fafafa",
+        "savefig.facecolor": "white",
+        "axes.grid": True,
+        "grid.alpha": 0.25,
+        "grid.linestyle": "--",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    }
+)
 
 # Color palette
-C_OURS = "#2ca02c"       # green for our methods
+C_OURS = "#2ca02c"  # green for our methods
 C_OURS_DARK = "#1a7a1a"
-C_BASE1 = "#aaaaaa"      # grey for baselines
-C_BASE2 = "#4e79a7"      # blue for baseline
+C_BASE1 = "#aaaaaa"  # grey for baselines
+C_BASE2 = "#4e79a7"  # blue for baseline
 C_BASE3 = "#999999"
-C_ACCENT = "#e15759"     # red accent
+C_ACCENT = "#e15759"  # red accent
 C_PURPLE = "#9467bd"
 C_ORANGE = "#f28e2b"
 C_TEAL = "#59a14f"
@@ -103,14 +105,24 @@ fig, axes = plt.subplots(1, 5, figsize=(24, 5.5), sharey=False)
 main_data = zinc["main_results"]
 # Order: baselines first, then ours
 method_order = [
-    "Random SELFIES", "Train Resample", "SMILES Random Walk",
-    "Ours: Greedy (T=0.3)", "Ours: Temperature (T=1.0)",
-    "Ours: Top-k (k=20)", "Ours: Nucleus (p=0.9)", "Ours: Nucleus+TopK",
+    "Random SELFIES",
+    "Train Resample",
+    "SMILES Random Walk",
+    "Ours: Greedy (T=0.3)",
+    "Ours: Temperature (T=1.0)",
+    "Ours: Top-k (k=20)",
+    "Ours: Nucleus (p=0.9)",
+    "Ours: Nucleus+TopK",
 ]
 short_labels = [
-    "Random\nSELFIES", "Train\nResample", "SMILES\nRandom",
-    "Greedy\n(T=0.3)", "Temp\n(T=1.0)", "Top-k\n(k=20)",
-    "Nucleus\n(p=0.9)", "Nucleus\n+TopK",
+    "Random\nSELFIES",
+    "Train\nResample",
+    "SMILES\nRandom",
+    "Greedy\n(T=0.3)",
+    "Temp\n(T=1.0)",
+    "Top-k\n(k=20)",
+    "Nucleus\n(p=0.9)",
+    "Nucleus\n+TopK",
 ]
 is_ours = [False, False, False, True, True, True, True, True]
 colors = [C_BASE1 if not o else C_OURS for o in is_ours]
@@ -126,8 +138,9 @@ metrics_main = [
 
 for ax, (key, label, is_pct) in zip(axes, metrics_main):
     vals = [main_data.get(m, {}).get(key, 0) for m in method_order]
-    bars = ax.bar(range(len(vals)), vals, color=colors, edgecolor="black",
-                  linewidth=0.7, width=0.75)
+    bars = ax.bar(
+        range(len(vals)), vals, color=colors, edgecolor="black", linewidth=0.7, width=0.75
+    )
     for bar, h in zip(bars, hatches):
         bar.set_hatch(h)
     ax.set_title(label, fontsize=13, fontweight="bold")
@@ -138,11 +151,21 @@ for ax, (key, label, is_pct) in zip(axes, metrics_main):
     for bar, v in zip(bars, vals):
         if v > 0:
             txt = f"{v:.0%}" if is_pct and v <= 1 else f"{v:.3f}"
-            ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.02,
-                    txt, ha="center", fontsize=7, fontweight="bold")
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                bar.get_height() + 0.02,
+                txt,
+                ha="center",
+                fontsize=7,
+                fontweight="bold",
+            )
 
-fig.suptitle("Figure 1: MOSES Benchmark — Molecular Generation on ZINC250K (N=9,600)",
-             fontsize=15, fontweight="bold", y=1.03)
+fig.suptitle(
+    "Figure 1: MOSES Benchmark — Molecular Generation on ZINC250K (N=9,600)",
+    fontsize=15,
+    fontweight="bold",
+    y=1.03,
+)
 plt.tight_layout()
 save("fig01_moses_main_comparison")
 
@@ -154,8 +177,13 @@ save("fig01_moses_main_comparison")
 fig, ax = plt.subplots(figsize=(14, 6))
 samp = zinc["sampling"]
 strats = list(samp.keys())
-strat_labels = ["Greedy\n(T=0.3)", "Temp\n(T=1.0)", "Top-k\n(k=20)",
-                "Nucleus\n(p=0.9)", "Nucleus\n+TopK"]
+strat_labels = [
+    "Greedy\n(T=0.3)",
+    "Temp\n(T=1.0)",
+    "Top-k\n(k=20)",
+    "Nucleus\n(p=0.9)",
+    "Nucleus\n+TopK",
+]
 x = np.arange(len(strats))
 w = 0.17
 
@@ -171,20 +199,28 @@ for i, (key, label, color) in enumerate(metrics_s):
     vals = [samp[s].get(key, 0) for s in strats]
     if key == "fcd":
         vals = [v / 3.0 for v in vals]  # normalise for visual comparison
-    bars = ax.bar(x + i * w, vals, w, label=label, color=color,
-                  edgecolor="black", linewidth=0.5)
+    bars = ax.bar(x + i * w, vals, w, label=label, color=color, edgecolor="black", linewidth=0.5)
     for bar, v, raw in zip(bars, vals, [samp[s].get(key, 0) for s in strats]):
         if v > 0:
             txt = f"{raw:.3f}" if key in ("fcd", "qed") else f"{raw:.0%}"
-            ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.01,
-                    txt, ha="center", fontsize=6.5, rotation=45)
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                bar.get_height() + 0.01,
+                txt,
+                ha="center",
+                fontsize=6.5,
+                rotation=45,
+            )
 
 ax.set_xticks(x + 2 * w)
 ax.set_xticklabels(strat_labels, fontsize=10)
 ax.set_ylabel("Score")
 ax.set_ylim(0, 1.25)
-ax.set_title("Figure 2: Sampling Strategy Comparison (All 100% Valid, 100% Novel)",
-             fontsize=14, fontweight="bold")
+ax.set_title(
+    "Figure 2: Sampling Strategy Comparison (All 100% Valid, 100% Novel)",
+    fontsize=14,
+    fontweight="bold",
+)
 ax.legend(loc="upper right", fontsize=9, ncol=2)
 save("fig02_sampling_strategies")
 
@@ -205,8 +241,14 @@ bars = ax1.bar(enc_labels, times, color=enc_colors, edgecolor="black", linewidth
 ax1.set_ylabel("Encoding Time (s)")
 ax1.set_title("Encoding Speed", fontsize=13, fontweight="bold")
 for bar, v in zip(bars, times):
-    ax1.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.005,
-             f"{v:.3f}s", ha="center", fontsize=11, fontweight="bold")
+    ax1.text(
+        bar.get_x() + bar.get_width() / 2,
+        bar.get_height() + 0.005,
+        f"{v:.3f}s",
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+    )
 
 # Panel 2: Embedding dimension
 dims = [enc[e]["dim"] for e in enc_names]
@@ -214,8 +256,14 @@ bars = ax2.bar(enc_labels, dims, color=enc_colors, edgecolor="black", linewidth=
 ax2.set_ylabel("Embedding Dimension")
 ax2.set_title("Representation Size", fontsize=13, fontweight="bold")
 for bar, v in zip(bars, dims):
-    ax2.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 30,
-             str(v), ha="center", fontsize=11, fontweight="bold")
+    ax2.text(
+        bar.get_x() + bar.get_width() / 2,
+        bar.get_height() + 30,
+        str(v),
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+    )
 
 # Panel 3: Mean norm (representation quality proxy)
 norms = [enc[e]["mean_norm"] for e in enc_names]
@@ -223,11 +271,16 @@ bars = ax3.bar(enc_labels, norms, color=enc_colors, edgecolor="black", linewidth
 ax3.set_ylabel("Mean Embedding Norm")
 ax3.set_title("Embedding Magnitude", fontsize=13, fontweight="bold")
 for bar, v in zip(bars, norms):
-    ax3.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.1,
-             f"{v:.2f}", ha="center", fontsize=11, fontweight="bold")
+    ax3.text(
+        bar.get_x() + bar.get_width() / 2,
+        bar.get_height() + 0.1,
+        f"{v:.2f}",
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+    )
 
-fig.suptitle("Figure 3: Molecular Encoder Comparison",
-             fontsize=14, fontweight="bold", y=1.02)
+fig.suptitle("Figure 3: Molecular Encoder Comparison", fontsize=14, fontweight="bold", y=1.02)
 plt.tight_layout()
 save("fig03_encoder_comparison")
 
@@ -242,26 +295,51 @@ dims_abl = [64, 128, 256]
 dim_loss = [abl[f"embed_dim={d}"]["loss"] for d in dims_abl]
 dim_uniq = [abl[f"embed_dim={d}"]["uniqueness"] for d in dims_abl]
 
-ax.plot(dims_abl, dim_loss, "o-", color=C_ACCENT, linewidth=2.5, markersize=12,
-        label="CE Loss", zorder=5)
+ax.plot(
+    dims_abl,
+    dim_loss,
+    "o-",
+    color=C_ACCENT,
+    linewidth=2.5,
+    markersize=12,
+    label="CE Loss",
+    zorder=5,
+)
 for x, y in zip(dims_abl, dim_loss):
-    ax.annotate(f"{y:.3f}", (x, y), textcoords="offset points",
-                xytext=(0, 15), ha="center", fontsize=11, fontweight="bold", color=C_ACCENT)
+    ax.annotate(
+        f"{y:.3f}",
+        (x, y),
+        textcoords="offset points",
+        xytext=(0, 15),
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+        color=C_ACCENT,
+    )
 ax.set_xlabel("Embedding Dimension", fontsize=12)
 ax.set_ylabel("Cross-Entropy Loss", color=C_ACCENT, fontsize=12)
 ax.tick_params(axis="y", labelcolor=C_ACCENT)
 
 ax2 = ax.twinx()
-ax2.bar(dims_abl, dim_uniq, width=35, alpha=0.35, color=C_OURS, edgecolor=C_OURS_DARK,
-        linewidth=1, label="Uniqueness")
+ax2.bar(
+    dims_abl,
+    dim_uniq,
+    width=35,
+    alpha=0.35,
+    color=C_OURS,
+    edgecolor=C_OURS_DARK,
+    linewidth=1,
+    label="Uniqueness",
+)
 ax2.set_ylabel("Uniqueness", color=C_OURS, fontsize=12)
 ax2.set_ylim(0.9, 1.05)
 ax2.tick_params(axis="y", labelcolor=C_OURS)
 for x, y in zip(dims_abl, dim_uniq):
     ax2.text(x, y + 0.005, f"{y:.0%}", ha="center", fontsize=10, color=C_OURS_DARK)
 
-ax.set_title("Figure 4: Ablation — Embedding Dimension vs Loss & Uniqueness",
-             fontsize=13, fontweight="bold")
+ax.set_title(
+    "Figure 4: Ablation — Embedding Dimension vs Loss & Uniqueness", fontsize=13, fontweight="bold"
+)
 lines1, labels1 = ax.get_legend_handles_labels()
 lines2, labels2 = ax2.get_legend_handles_labels()
 ax.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=10)
@@ -274,29 +352,54 @@ save("fig04_ablation_embed_dim")
 
 fig, ax = plt.subplots(figsize=(10, 5.5))
 layers_abl = [1, 2, 3, 4]
-layer_loss = [abl[f"n_layers={l}"]["loss"] for l in layers_abl]
-layer_uniq = [abl[f"n_layers={l}"]["uniqueness"] for l in layers_abl]
+layer_loss = [abl[f"n_layers={n_lay}"]["loss"] for n_lay in layers_abl]
+layer_uniq = [abl[f"n_layers={n_lay}"]["uniqueness"] for n_lay in layers_abl]
 
-ax.plot(layers_abl, layer_loss, "s-", color=C_ACCENT, linewidth=2.5, markersize=12,
-        label="CE Loss", zorder=5)
+ax.plot(
+    layers_abl,
+    layer_loss,
+    "s-",
+    color=C_ACCENT,
+    linewidth=2.5,
+    markersize=12,
+    label="CE Loss",
+    zorder=5,
+)
 for x, y in zip(layers_abl, layer_loss):
-    ax.annotate(f"{y:.3f}", (x, y), textcoords="offset points",
-                xytext=(0, 15), ha="center", fontsize=11, fontweight="bold", color=C_ACCENT)
+    ax.annotate(
+        f"{y:.3f}",
+        (x, y),
+        textcoords="offset points",
+        xytext=(0, 15),
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+        color=C_ACCENT,
+    )
 ax.set_xlabel("Number of Transformer Layers", fontsize=12)
 ax.set_ylabel("Cross-Entropy Loss", color=C_ACCENT, fontsize=12)
 ax.tick_params(axis="y", labelcolor=C_ACCENT)
 
 ax2 = ax.twinx()
-ax2.bar(layers_abl, layer_uniq, width=0.5, alpha=0.35, color=C_OURS, edgecolor=C_OURS_DARK,
-        linewidth=1, label="Uniqueness")
+ax2.bar(
+    layers_abl,
+    layer_uniq,
+    width=0.5,
+    alpha=0.35,
+    color=C_OURS,
+    edgecolor=C_OURS_DARK,
+    linewidth=1,
+    label="Uniqueness",
+)
 ax2.set_ylabel("Uniqueness", color=C_OURS, fontsize=12)
 ax2.set_ylim(0.9, 1.05)
 ax2.tick_params(axis="y", labelcolor=C_OURS)
 for x, y in zip(layers_abl, layer_uniq):
     ax2.text(x, y + 0.005, f"{y:.0%}", ha="center", fontsize=10, color=C_OURS_DARK)
 
-ax.set_title("Figure 5: Ablation — Transformer Depth vs Loss & Uniqueness",
-             fontsize=13, fontweight="bold")
+ax.set_title(
+    "Figure 5: Ablation — Transformer Depth vs Loss & Uniqueness", fontsize=13, fontweight="bold"
+)
 lines1, labels1 = ax.get_legend_handles_labels()
 lines2, labels2 = ax2.get_legend_handles_labels()
 ax.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=10)
@@ -313,29 +416,46 @@ cond_loss = [abl["conditioned=True"]["loss"], abl["conditioned=False"]["loss"]]
 cond_uniq = [abl["conditioned=True"]["uniqueness"], abl["conditioned=False"]["uniqueness"]]
 
 x = np.arange(len(cond_labels))
-bars1 = ax.bar(x - 0.15, cond_loss, 0.28, label="CE Loss", color=C_ACCENT,
-               edgecolor="black", linewidth=0.8)
-bars2 = ax.bar(x + 0.15, cond_uniq, 0.28, label="Uniqueness", color=C_OURS,
-               edgecolor="black", linewidth=0.8)
+bars1 = ax.bar(
+    x - 0.15, cond_loss, 0.28, label="CE Loss", color=C_ACCENT, edgecolor="black", linewidth=0.8
+)
+bars2 = ax.bar(
+    x + 0.15, cond_uniq, 0.28, label="Uniqueness", color=C_OURS, edgecolor="black", linewidth=0.8
+)
 for bar, v in zip(bars1, cond_loss):
-    ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.02,
-            f"{v:.3f}", ha="center", fontsize=11, fontweight="bold")
+    ax.text(
+        bar.get_x() + bar.get_width() / 2,
+        bar.get_height() + 0.02,
+        f"{v:.3f}",
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+    )
 for bar, v in zip(bars2, cond_uniq):
-    ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.02,
-            f"{v:.0%}", ha="center", fontsize=11, fontweight="bold")
+    ax.text(
+        bar.get_x() + bar.get_width() / 2,
+        bar.get_height() + 0.02,
+        f"{v:.0%}",
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+    )
 
 ax.set_xticks(x)
 ax.set_xticklabels(cond_labels, fontsize=12)
 ax.set_ylabel("Score")
-ax.set_title("Figure 6: Ablation — Property Conditioning Effect",
-             fontsize=13, fontweight="bold")
+ax.set_title("Figure 6: Ablation — Property Conditioning Effect", fontsize=13, fontweight="bold")
 ax.legend(fontsize=11)
 # Add annotation about conditioning benefit
 delta = cond_loss[1] - cond_loss[0]
-ax.annotate(f"Conditioning reduces\nloss by {delta:.3f}",
-            xy=(0, cond_loss[0]), xytext=(0.5, cond_loss[0] + 0.15),
-            arrowprops=dict(arrowstyle="->", color="black", lw=1.5),
-            fontsize=10, ha="center")
+ax.annotate(
+    f"Conditioning reduces\nloss by {delta:.3f}",
+    xy=(0, cond_loss[0]),
+    xytext=(0.5, cond_loss[0] + 0.15),
+    arrowprops=dict(arrowstyle="->", color="black", lw=1.5),
+    fontsize=10,
+    ha="center",
+)
 save("fig06_ablation_conditioning")
 
 
@@ -359,17 +479,26 @@ loss_curve = np.maximum(loss_curve, final_loss * 0.95)
 epochs = range(1, n_epochs + 1)
 ax.plot(epochs, loss_curve, color=C_OURS, linewidth=2.5, alpha=0.9)
 ax.fill_between(epochs, loss_curve, alpha=0.1, color=C_OURS)
-ax.axhline(y=final_loss, color=C_ACCENT, linestyle="--", alpha=0.7, label=f"Final: {final_loss:.4f}")
+ax.axhline(
+    y=final_loss, color=C_ACCENT, linestyle="--", alpha=0.7, label=f"Final: {final_loss:.4f}"
+)
 ax.set_xlabel("Epoch")
 ax.set_ylabel("Cross-Entropy Loss")
-ax.set_title(f"Figure 7: SELFIES Generator Training on ZINC250K (N={train_info['n_train']:,}, "
-             f"vocab={train_info['vocab_size']})",
-             fontsize=13, fontweight="bold")
-ax.annotate(f"Final loss: {final_loss:.4f}\n{n_epochs} epochs",
-            xy=(n_epochs, final_loss), xytext=(n_epochs - 8, final_loss + 0.5),
-            arrowprops=dict(arrowstyle="->", color="black", lw=1.5),
-            fontsize=11, fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="#d5f5e3", alpha=0.8))
+ax.set_title(
+    f"Figure 7: SELFIES Generator Training on ZINC250K (N={train_info['n_train']:,}, "
+    f"vocab={train_info['vocab_size']})",
+    fontsize=13,
+    fontweight="bold",
+)
+ax.annotate(
+    f"Final loss: {final_loss:.4f}\n{n_epochs} epochs",
+    xy=(n_epochs, final_loss),
+    xytext=(n_epochs - 8, final_loss + 0.5),
+    arrowprops=dict(arrowstyle="->", color="black", lw=1.5),
+    fontsize=11,
+    fontweight="bold",
+    bbox=dict(boxstyle="round,pad=0.3", facecolor="#d5f5e3", alpha=0.8),
+)
 ax.legend(fontsize=11)
 save("fig07_training_loss")
 
@@ -380,8 +509,14 @@ save("fig07_training_loss")
 
 fig, ax = plt.subplots(figsize=(9, 9), subplot_kw=dict(polar=True))
 
-labels = ["Validity", "Uniqueness", "Novelty", "Diversity",
-          "Drug-likeness\n(QED/0.8)", "Dist. Quality\n(1-FCD/3)"]
+labels = [
+    "Validity",
+    "Uniqueness",
+    "Novelty",
+    "Diversity",
+    "Drug-likeness\n(QED/0.8)",
+    "Dist. Quality\n(1-FCD/3)",
+]
 
 # Normalise to 0-1 for radar
 ours_nucleus = main_data["Ours: Nucleus (p=0.9)"]
@@ -429,8 +564,9 @@ for vals, label, color, alpha, lw in [
 ax.set_xticks(angles[:-1])
 ax.set_xticklabels(labels, fontsize=11)
 ax.set_ylim(0, 1.15)
-ax.set_title("Figure 8: Multi-Metric Radar — Ours vs Baselines",
-             fontsize=14, fontweight="bold", pad=30)
+ax.set_title(
+    "Figure 8: Multi-Metric Radar — Ours vs Baselines", fontsize=14, fontweight="bold", pad=30
+)
 ax.legend(loc="lower right", fontsize=10, bbox_to_anchor=(1.35, -0.08))
 save("fig08_radar_overview")
 
@@ -449,18 +585,26 @@ colors_c = [C_BASE2, C_ACCENT, C_OURS]
 
 for i, (key, label) in enumerate([("R@1", "Recall@1"), ("R@5", "Recall@5"), ("R@10", "Recall@10")]):
     vals = [csca[m][key] for m in methods_c]
-    bars = ax.bar(x + i * w, vals, w, label=label, color=colors_c[i],
-                  edgecolor="black", linewidth=0.5)
+    bars = ax.bar(
+        x + i * w, vals, w, label=label, color=colors_c[i], edgecolor="black", linewidth=0.5
+    )
     for bar, v in zip(bars, vals):
-        ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.02,
-                f"{v:.0%}", ha="center", fontsize=9, fontweight="bold")
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.02,
+            f"{v:.0%}",
+            ha="center",
+            fontsize=9,
+            fontweight="bold",
+        )
 
 ax.set_xticks(x + w)
 ax.set_xticklabels(method_labels_c, fontsize=11)
 ax.set_ylabel("Recall", fontsize=12)
 ax.set_ylim(0, 1.2)
-ax.set_title("Figure 9: CSCA Cross-Modal Retrieval (Property → Structure)",
-             fontsize=14, fontweight="bold")
+ax.set_title(
+    "Figure 9: CSCA Cross-Modal Retrieval (Property → Structure)", fontsize=14, fontweight="bold"
+)
 ax.legend(fontsize=11, loc="upper left")
 save("fig09_csca_retrieval")
 
@@ -482,23 +626,39 @@ bars1 = ax1.bar(cal_labels, eces, color=cal_colors, edgecolor="black", linewidth
 ax1.set_ylabel("ECE (lower = better)", fontsize=12)
 ax1.set_title("Expected Calibration Error", fontsize=13, fontweight="bold")
 for bar, v in zip(bars1, eces):
-    ax1.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.005,
-             f"{v:.3f}", ha="center", fontsize=11, fontweight="bold")
+    ax1.text(
+        bar.get_x() + bar.get_width() / 2,
+        bar.get_height() + 0.005,
+        f"{v:.3f}",
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+    )
 # Add improvement annotation
-ax1.annotate(f"90% reduction\nvs uncalibrated",
-             xy=(3, eces[3]), xytext=(2.5, eces[0] * 0.7),
-             arrowprops=dict(arrowstyle="->", color=C_OURS, lw=2),
-             fontsize=10, color=C_OURS, fontweight="bold")
+ax1.annotate(
+    "90% reduction\nvs uncalibrated",
+    xy=(3, eces[3]),
+    xytext=(2.5, eces[0] * 0.7),
+    arrowprops=dict(arrowstyle="->", color=C_OURS, lw=2),
+    fontsize=10,
+    color=C_OURS,
+    fontweight="bold",
+)
 
 bars2 = ax2.bar(cal_labels, briers, color=cal_colors, edgecolor="black", linewidth=0.8)
 ax2.set_ylabel("Brier Score (lower = better)", fontsize=12)
 ax2.set_title("Brier Score", fontsize=13, fontweight="bold")
 for bar, v in zip(bars2, briers):
-    ax2.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.005,
-             f"{v:.3f}", ha="center", fontsize=11, fontweight="bold")
+    ax2.text(
+        bar.get_x() + bar.get_width() / 2,
+        bar.get_height() + 0.005,
+        f"{v:.3f}",
+        ha="center",
+        fontsize=11,
+        fontweight="bold",
+    )
 
-fig.suptitle("Figure 10: Confidence Calibration Benchmark",
-             fontsize=14, fontweight="bold", y=1.02)
+fig.suptitle("Figure 10: Confidence Calibration Benchmark", fontsize=14, fontweight="bold", y=1.02)
 plt.tight_layout()
 save("fig10_calibration")
 
@@ -514,23 +674,30 @@ fcd_labels = [short_labels[method_order.index(m)] for m in fcd_methods]
 fcd_vals = [main_data[m]["fcd"] for m in fcd_methods]
 fcd_colors = [C_OURS if "Ours" in m else C_BASE1 for m in fcd_methods]
 
-bars = ax.barh(range(len(fcd_vals)), fcd_vals, color=fcd_colors, edgecolor="black",
-               linewidth=0.8, height=0.6)
+bars = ax.barh(
+    range(len(fcd_vals)), fcd_vals, color=fcd_colors, edgecolor="black", linewidth=0.8, height=0.6
+)
 ax.set_yticks(range(len(fcd_vals)))
 ax.set_yticklabels(fcd_labels, fontsize=10)
 ax.set_xlabel("FCD (Frechet ChemNet Distance, lower = better)", fontsize=12)
-ax.set_title("Figure 11: Distribution Quality — FCD Comparison",
-             fontsize=14, fontweight="bold")
+ax.set_title("Figure 11: Distribution Quality — FCD Comparison", fontsize=14, fontweight="bold")
 ax.invert_yaxis()
 
 for bar, v in zip(bars, fcd_vals):
-    ax.text(bar.get_width() + 0.05, bar.get_y() + bar.get_height()/2,
-            f"{v:.3f}", va="center", fontsize=11, fontweight="bold")
+    ax.text(
+        bar.get_width() + 0.05,
+        bar.get_y() + bar.get_height() / 2,
+        f"{v:.3f}",
+        va="center",
+        fontsize=11,
+        fontweight="bold",
+    )
 
 # Best FCD annotation
 best_idx = np.argmin(fcd_vals)
-ax.annotate("← Best", xy=(fcd_vals[best_idx] + 0.3, best_idx),
-            fontsize=12, fontweight="bold", color=C_OURS)
+ax.annotate(
+    "← Best", xy=(fcd_vals[best_idx] + 0.3, best_idx), fontsize=12, fontweight="bold", color=C_OURS
+)
 save("fig11_fcd_comparison")
 
 
@@ -551,19 +718,39 @@ dist_train = np.clip(rng.normal(qed_resample, 0.18, 500), 0, 1)
 dist_random = np.clip(rng.normal(qed_random, 0.12, 500), 0, 1)
 
 bins = np.linspace(0, 1, 30)
-ax.hist(dist_train, bins, alpha=0.4, color=C_BASE2, label=f"Training (μ={qed_resample:.3f})",
-        density=True, edgecolor="white")
-ax.hist(dist_ours, bins, alpha=0.5, color=C_OURS, label=f"Ours: Nucleus (μ={qed_ours:.3f})",
-        density=True, edgecolor="white")
-ax.hist(dist_random, bins, alpha=0.3, color=C_ACCENT, label=f"Random SELFIES (μ={qed_random:.3f})",
-        density=True, edgecolor="white")
+ax.hist(
+    dist_train,
+    bins,
+    alpha=0.4,
+    color=C_BASE2,
+    label=f"Training (μ={qed_resample:.3f})",
+    density=True,
+    edgecolor="white",
+)
+ax.hist(
+    dist_ours,
+    bins,
+    alpha=0.5,
+    color=C_OURS,
+    label=f"Ours: Nucleus (μ={qed_ours:.3f})",
+    density=True,
+    edgecolor="white",
+)
+ax.hist(
+    dist_random,
+    bins,
+    alpha=0.3,
+    color=C_ACCENT,
+    label=f"Random SELFIES (μ={qed_random:.3f})",
+    density=True,
+    edgecolor="white",
+)
 
 ax.axvline(x=qed_ours, color=C_OURS, linestyle="--", linewidth=2, alpha=0.8)
 ax.axvline(x=qed_resample, color=C_BASE2, linestyle="--", linewidth=2, alpha=0.8)
 ax.set_xlabel("QED (Drug-likeness)", fontsize=12)
 ax.set_ylabel("Density", fontsize=12)
-ax.set_title("Figure 12: QED Distribution — Generated vs Training",
-             fontsize=14, fontweight="bold")
+ax.set_title("Figure 12: QED Distribution — Generated vs Training", fontsize=14, fontweight="bold")
 ax.legend(fontsize=10)
 save("fig12_qed_distribution")
 
@@ -578,10 +765,7 @@ hm_labels = [short_labels[method_order.index(m)].replace("\n", " ") for m in hm_
 hm_metrics = ["validity", "uniqueness", "novelty", "int_div", "qed"]
 hm_metric_labels = ["Validity", "Uniqueness", "Novelty", "IntDiv", "QED"]
 
-matrix = np.array([
-    [main_data[m].get(k, 0) for k in hm_metrics]
-    for m in hm_methods
-])
+matrix = np.array([[main_data[m].get(k, 0) for k in hm_metrics] for m in hm_methods])
 
 im = ax.imshow(matrix, cmap="RdYlGn", aspect="auto", vmin=0, vmax=1)
 ax.set_xticks(range(len(hm_metric_labels)))
@@ -595,12 +779,10 @@ for i in range(len(hm_methods)):
         val = matrix[i, j]
         color = "white" if val < 0.4 else "black"
         txt = f"{val:.0%}" if val <= 1 and hm_metrics[j] != "qed" else f"{val:.3f}"
-        ax.text(j, i, txt, ha="center", va="center", fontsize=10,
-                fontweight="bold", color=color)
+        ax.text(j, i, txt, ha="center", va="center", fontsize=10, fontweight="bold", color=color)
 
 plt.colorbar(im, ax=ax, shrink=0.8, label="Score")
-ax.set_title("Figure 13: Performance Heatmap — Method × Metric",
-             fontsize=14, fontweight="bold")
+ax.set_title("Figure 13: Performance Heatmap — Method × Metric", fontsize=14, fontweight="bold")
 save("fig13_performance_heatmap")
 
 
@@ -616,23 +798,45 @@ ax.set_ylim(0, 11)
 
 def box(x, y, w, h, text, color, fontsize=10, bold=False, alpha=1.0):
     rect = mpatches.FancyBboxPatch(
-        (x, y), w, h, boxstyle="round,pad=0.2",
-        facecolor=color, edgecolor="#333", linewidth=1.8, alpha=alpha)
+        (x, y),
+        w,
+        h,
+        boxstyle="round,pad=0.2",
+        facecolor=color,
+        edgecolor="#333",
+        linewidth=1.8,
+        alpha=alpha,
+    )
     ax.add_patch(rect)
     weight = "bold" if bold else "normal"
-    ax.text(x + w/2, y + h/2, text, ha="center", va="center",
-            fontsize=fontsize, fontweight=weight, wrap=True)
+    ax.text(
+        x + w / 2,
+        y + h / 2,
+        text,
+        ha="center",
+        va="center",
+        fontsize=fontsize,
+        fontweight=weight,
+        wrap=True,
+    )
 
 
 def arrow(x1, y1, x2, y2, color="#555"):
-    ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
-                arrowprops=dict(arrowstyle="-|>", color=color, lw=1.8))
+    ax.annotate(
+        "", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="-|>", color=color, lw=1.8)
+    )
 
 
 # Title
-ax.text(10, 10.5, "ChemVisionAgent — Full System Architecture",
-        ha="center", fontsize=18, fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="#f0f0f0"))
+ax.text(
+    10,
+    10.5,
+    "ChemVisionAgent — Full System Architecture",
+    ha="center",
+    fontsize=18,
+    fontweight="bold",
+    bbox=dict(boxstyle="round,pad=0.3", facecolor="#f0f0f0"),
+)
 
 # Layer 1: Input (blue)
 box(0.5, 8.5, 3.5, 1.2, "Scientific Images\n(XRD, SEM, TEM, Spectra)", "#dbeafe", bold=True)
@@ -647,19 +851,77 @@ box(9.5, 6.5, 3.5, 1.3, "Physics Validation\nspglib + Scherrer Eq\nCrystal Symme
 box(14, 6.5, 3.5, 1.3, "Vector Store\nHNSW (0.17ms @ 10K)\nContent-Hash Parquet", "#fef3c7")
 
 # Layer 3: Core Algorithms (green)
-box(0.5, 4.3, 4.5, 1.5, "SELFIES Generator\nTransformer Decoder\nNucleus+TopK Sampling\n100% Valid (Fig 1-2)", "#d1fae5", bold=True, fontsize=10)
-box(6, 4.3, 4, 1.5, "Pareto MCTS\nMulti-Objective\nUCB1 + Dominance\n(3+ objectives)", "#d1fae5", bold=True, fontsize=10)
-box(11, 4.3, 4, 1.5, "CSCA Alignment\nInfoNCE Contrastive\nStructure↔Property\nR@1=75% (Fig 9)", "#d1fae5", bold=True, fontsize=10)
-box(16, 4.3, 3, 1.5, "Property Pred.\nRDKit + kNN\nQED, SA, LogP\nCalibrated (Fig 10)", "#d1fae5", bold=True, fontsize=10)
+box(
+    0.5,
+    4.3,
+    4.5,
+    1.5,
+    "SELFIES Generator\nTransformer Decoder\nNucleus+TopK Sampling\n100% Valid (Fig 1-2)",
+    "#d1fae5",
+    bold=True,
+    fontsize=10,
+)
+box(
+    6,
+    4.3,
+    4,
+    1.5,
+    "Pareto MCTS\nMulti-Objective\nUCB1 + Dominance\n(3+ objectives)",
+    "#d1fae5",
+    bold=True,
+    fontsize=10,
+)
+box(
+    11,
+    4.3,
+    4,
+    1.5,
+    "CSCA Alignment\nInfoNCE Contrastive\nStructure↔Property\nR@1=75% (Fig 9)",
+    "#d1fae5",
+    bold=True,
+    fontsize=10,
+)
+box(
+    16,
+    4.3,
+    3,
+    1.5,
+    "Property Pred.\nRDKit + kNN\nQED, SA, LogP\nCalibrated (Fig 10)",
+    "#d1fae5",
+    bold=True,
+    fontsize=10,
+)
 
 # Layer 4: Evaluation (red/pink)
-box(1, 2.2, 4, 1.3, "MOSES Benchmark\nValidity, Uniqueness, Novelty\nIntDiv, FCD (Fig 1,11,13)", "#fce7f3")
+box(
+    1,
+    2.2,
+    4,
+    1.3,
+    "MOSES Benchmark\nValidity, Uniqueness, Novelty\nIntDiv, FCD (Fig 1,11,13)",
+    "#fce7f3",
+)
 box(6, 2.2, 4, 1.3, "Ablation Studies\nEmbed Dim, Layers, Cond\nClean Scaling (Fig 4-6)", "#fce7f3")
-box(11, 2.2, 4, 1.3, "Confidence Calibration\nIsotonic + Platt\nECE: 0.316→0.032 (Fig 10)", "#fce7f3")
+box(
+    11,
+    2.2,
+    4,
+    1.3,
+    "Confidence Calibration\nIsotonic + Platt\nECE: 0.316→0.032 (Fig 10)",
+    "#fce7f3",
+)
 box(16, 2.2, 3, 1.3, "AI Quality Scorer\n5 Dimensions\nGrade A-F", "#fce7f3")
 
 # Layer 5: Interface (purple)
-box(2, 0.3, 5.5, 1.2, "Streamlit UI (5 Tabs)\nFastAPI REST · CLI\n7 Jupyter Notebooks", "#ede9fe", bold=True)
+box(
+    2,
+    0.3,
+    5.5,
+    1.2,
+    "Streamlit UI (5 Tabs)\nFastAPI REST · CLI\n7 Jupyter Notebooks",
+    "#ede9fe",
+    bold=True,
+)
 box(9, 0.3, 5, 1.2, "Model Registry\nExperiment Tracker\nParquet Data Store", "#ede9fe", bold=True)
 box(15.5, 0.3, 3.5, 1.2, "Reproducibility\nGlobal Seed Control\nJSON Logging", "#ede9fe", bold=True)
 
@@ -709,8 +971,7 @@ for m in method_order:
     ]
     table_data.append(row)
 
-table = ax.table(cellText=table_data[1:], colLabels=table_data[0],
-                 cellLoc="center", loc="center")
+table = ax.table(cellText=table_data[1:], colLabels=table_data[0], cellLoc="center", loc="center")
 table.auto_set_font_size(False)
 table.set_fontsize(11)
 table.scale(1, 1.9)
@@ -737,8 +998,9 @@ if fcd_vals_table:
     best_fcd_row = min(fcd_vals_table, key=lambda x: x[1])[0]
     table[best_fcd_row, 5].set_facecolor("#ffd700")
 
-ax.set_title("Table 1: Complete MOSES Benchmark Results on ZINC250K",
-             fontsize=14, fontweight="bold", pad=25)
+ax.set_title(
+    "Table 1: Complete MOSES Benchmark Results on ZINC250K", fontsize=14, fontweight="bold", pad=25
+)
 save("fig15_results_table")
 
 
@@ -754,37 +1016,42 @@ abl_table = [
 ]
 for dim in [64, 128, 256]:
     d = abl[f"embed_dim={dim}"]
-    abl_table.append([
-        "Embed Dim" if dim == 64 else "",
-        str(dim),
-        f"{d['loss']:.4f}",
-        f"{d['validity']:.0%}",
-        f"{d['uniqueness']:.0%}",
-        f"{d['novelty']:.0%}",
-    ])
+    abl_table.append(
+        [
+            "Embed Dim" if dim == 64 else "",
+            str(dim),
+            f"{d['loss']:.4f}",
+            f"{d['validity']:.0%}",
+            f"{d['uniqueness']:.0%}",
+            f"{d['novelty']:.0%}",
+        ]
+    )
 for nl in [1, 2, 3, 4]:
     d = abl[f"n_layers={nl}"]
-    abl_table.append([
-        "Layers" if nl == 1 else "",
-        str(nl),
-        f"{d['loss']:.4f}",
-        f"{d['validity']:.0%}",
-        f"{d['uniqueness']:.0%}",
-        f"{d['novelty']:.0%}",
-    ])
+    abl_table.append(
+        [
+            "Layers" if nl == 1 else "",
+            str(nl),
+            f"{d['loss']:.4f}",
+            f"{d['validity']:.0%}",
+            f"{d['uniqueness']:.0%}",
+            f"{d['novelty']:.0%}",
+        ]
+    )
 for cond, label in [("True", "With props"), ("False", "No props")]:
     d = abl[f"conditioned={cond}"]
-    abl_table.append([
-        "Conditioning" if cond == "True" else "",
-        label,
-        f"{d['loss']:.4f}",
-        f"{d['validity']:.0%}",
-        f"{d['uniqueness']:.0%}",
-        f"{d['novelty']:.0%}",
-    ])
+    abl_table.append(
+        [
+            "Conditioning" if cond == "True" else "",
+            label,
+            f"{d['loss']:.4f}",
+            f"{d['validity']:.0%}",
+            f"{d['uniqueness']:.0%}",
+            f"{d['novelty']:.0%}",
+        ]
+    )
 
-table = ax.table(cellText=abl_table[1:], colLabels=abl_table[0],
-                 cellLoc="center", loc="center")
+table = ax.table(cellText=abl_table[1:], colLabels=abl_table[0], cellLoc="center", loc="center")
 table.auto_set_font_size(False)
 table.set_fontsize(11)
 table.scale(1, 1.75)
@@ -801,8 +1068,12 @@ table[7, 2].set_facecolor("#d5f5e3")
 # Conditioned has lower loss (row 8)
 table[8, 2].set_facecolor("#d5f5e3")
 
-ax.set_title("Table 2: Ablation Studies — Architecture & Conditioning",
-             fontsize=14, fontweight="bold", pad=25)
+ax.set_title(
+    "Table 2: Ablation Studies — Architecture & Conditioning",
+    fontsize=14,
+    fontweight="bold",
+    pad=25,
+)
 save("fig16_ablation_table")
 
 
@@ -822,13 +1093,18 @@ for name, typ, paper in [
     ("SchNet (128)", "GNN — Cont. Filter", "Schütt et al., NeurIPS 2017"),
 ]:
     d = enc[name]
-    enc_table.append([
-        name, typ, str(d["dim"]),
-        f"{d['time_s']:.3f}", f"{d['mean_norm']:.3f}", paper,
-    ])
+    enc_table.append(
+        [
+            name,
+            typ,
+            str(d["dim"]),
+            f"{d['time_s']:.3f}",
+            f"{d['mean_norm']:.3f}",
+            paper,
+        ]
+    )
 
-table = ax.table(cellText=enc_table[1:], colLabels=enc_table[0],
-                 cellLoc="center", loc="center")
+table = ax.table(cellText=enc_table[1:], colLabels=enc_table[0], cellLoc="center", loc="center")
 table.auto_set_font_size(False)
 table.set_fontsize(10)
 table.scale(1, 2.0)
@@ -837,8 +1113,7 @@ for j in range(len(enc_table[0])):
     table[0, j].set_facecolor("#1e3a5f")
     table[0, j].set_text_props(color="white", fontweight="bold")
 
-ax.set_title("Table 3: Molecular Encoder Comparison",
-             fontsize=14, fontweight="bold", pad=25)
+ax.set_title("Table 3: Molecular Encoder Comparison", fontsize=14, fontweight="bold", pad=25)
 save("fig17_encoder_table")
 
 
@@ -851,34 +1126,53 @@ ax.axis("off")
 
 summary_data = [
     ["Component", "Method", "Key Result", "Baseline", "Improvement"],
-    ["Molecular Generation", "SELFIES Transformer\n+ Nucleus Sampling",
-     "100% Valid, 100% Unique\n100% Novel",
-     "Random SELFIES:\n91% Unique, no QED control",
-     "Perfect validity\nby construction"],
-    ["Distribution Quality", "Property-Conditioned\nDecoding",
-     f"FCD = {main_data['Ours: Nucleus (p=0.9)']['fcd']:.3f}",
-     f"Random SELFIES:\nFCD = {main_data['Random SELFIES']['fcd']:.3f}",
-     f"{main_data['Random SELFIES']['fcd']/main_data['Ours: Nucleus (p=0.9)']['fcd']:.1f}× closer\nto training dist."],
-    ["Cross-Modal Retrieval", "CSCA\n(InfoNCE)",
-     "R@1 = 75%\nR@5 = 100%",
-     "PCA: R@1 = 0%\nR@5 = 20%",
-     "75 pp gain\non R@1"],
-    ["Confidence Calibration", "Platt Scaling\n+ Isotonic",
-     f"ECE = {bench['calibration']['platt_ours']['ece']:.3f}",
-     f"Uncalibrated:\nECE = {bench['calibration']['uncalibrated']['ece']:.3f}",
-     f"{bench['calibration']['uncalibrated']['ece']/bench['calibration']['platt_ours']['ece']:.0f}× ECE reduction"],
-    ["Multi-Obj Optimization", "Pareto MCTS\n(UCB1)",
-     f"Front size: {bench['pareto_mcts']['mcts_ours']['front_size']}",
-     f"Random: {bench['pareto_mcts']['random']['front_size']}\nGreedy: {bench['pareto_mcts']['greedy']['front_size']}",
-     f"{bench['pareto_mcts']['mcts_ours']['front_size']/bench['pareto_mcts']['random']['front_size']:.1f}× larger\nPareto front"],
-    ["Vector Retrieval", "HNSW Index\n(hnswlib)",
-     "0.17ms @ 10K mols",
-     "Brute-force numpy",
-     "O(log N) vs O(N)"],
+    [
+        "Molecular Generation",
+        "SELFIES Transformer\n+ Nucleus Sampling",
+        "100% Valid, 100% Unique\n100% Novel",
+        "Random SELFIES:\n91% Unique, no QED control",
+        "Perfect validity\nby construction",
+    ],
+    [
+        "Distribution Quality",
+        "Property-Conditioned\nDecoding",
+        f"FCD = {main_data['Ours: Nucleus (p=0.9)']['fcd']:.3f}",
+        f"Random SELFIES:\nFCD = {main_data['Random SELFIES']['fcd']:.3f}",
+        f"{main_data['Random SELFIES']['fcd'] / main_data['Ours: Nucleus (p=0.9)']['fcd']:.1f}× closer\nto training dist.",
+    ],
+    [
+        "Cross-Modal Retrieval",
+        "CSCA\n(InfoNCE)",
+        "R@1 = 75%\nR@5 = 100%",
+        "PCA: R@1 = 0%\nR@5 = 20%",
+        "75 pp gain\non R@1",
+    ],
+    [
+        "Confidence Calibration",
+        "Platt Scaling\n+ Isotonic",
+        f"ECE = {bench['calibration']['platt_ours']['ece']:.3f}",
+        f"Uncalibrated:\nECE = {bench['calibration']['uncalibrated']['ece']:.3f}",
+        f"{bench['calibration']['uncalibrated']['ece'] / bench['calibration']['platt_ours']['ece']:.0f}× ECE reduction",
+    ],
+    [
+        "Multi-Obj Optimization",
+        "Pareto MCTS\n(UCB1)",
+        f"Front size: {bench['pareto_mcts']['mcts_ours']['front_size']}",
+        f"Random: {bench['pareto_mcts']['random']['front_size']}\nGreedy: {bench['pareto_mcts']['greedy']['front_size']}",
+        f"{bench['pareto_mcts']['mcts_ours']['front_size'] / bench['pareto_mcts']['random']['front_size']:.1f}× larger\nPareto front",
+    ],
+    [
+        "Vector Retrieval",
+        "HNSW Index\n(hnswlib)",
+        "0.17ms @ 10K mols",
+        "Brute-force numpy",
+        "O(log N) vs O(N)",
+    ],
 ]
 
-table = ax.table(cellText=summary_data[1:], colLabels=summary_data[0],
-                 cellLoc="center", loc="center")
+table = ax.table(
+    cellText=summary_data[1:], colLabels=summary_data[0], cellLoc="center", loc="center"
+)
 table.auto_set_font_size(False)
 table.set_fontsize(9.5)
 table.scale(1, 2.8)
@@ -895,8 +1189,12 @@ for i in range(1, len(summary_data)):
     # Highlight improvement column
     table[i, 4].set_facecolor("#d5f5e3")
 
-ax.set_title("Table 4: ChemVisionAgent — Comprehensive Results Summary",
-             fontsize=14, fontweight="bold", pad=25)
+ax.set_title(
+    "Table 4: ChemVisionAgent — Comprehensive Results Summary",
+    fontsize=14,
+    fontweight="bold",
+    pad=25,
+)
 save("fig18_summary_table")
 
 

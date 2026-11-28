@@ -47,6 +47,7 @@ def load_zinc250k(
     if not csv_path.exists():
         logger.info("Downloading ZINC250K to %s ...", csv_path)
         import requests
+
         resp = requests.get(_ZINC_URL, timeout=60)
         resp.raise_for_status()
         csv_path.write_bytes(resp.content)
@@ -71,8 +72,11 @@ def load_zinc250k(
         smiles_list = [smiles_list[i] for i in idx]
         properties = properties[idx]
 
-    logger.info("Loaded %d molecules from ZINC250K (%d properties each)",
-                len(smiles_list), properties.shape[1])
+    logger.info(
+        "Loaded %d molecules from ZINC250K (%d properties each)",
+        len(smiles_list),
+        properties.shape[1],
+    )
     return smiles_list, properties
 
 
@@ -95,6 +99,6 @@ def zinc250k_splits(
 
     return {
         "train": _select(perm[:n_train]),
-        "val": _select(perm[n_train:n_train + n_val]),
-        "test": _select(perm[n_train + n_val:]),
+        "val": _select(perm[n_train : n_train + n_val]),
+        "test": _select(perm[n_train + n_val :]),
     }

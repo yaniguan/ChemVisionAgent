@@ -1,48 +1,14 @@
-"""Composable vision skill modules for scientific image understanding.
+"""Composable vision and cheminformatics skill modules for scientific reasoning.
 
 Each skill is a self-contained callable that accepts an image + optional
 kwargs and returns a strongly-typed Pydantic output model.
-
-Public API
-----------
-BaseSkill                -- abstract base all skills must inherit
-SkillResult              -- generic output container (base of all typed outputs)
-
-Built-in skills
-~~~~~~~~~~~~~~~
-AnalyzeStructureSkill    -- lattice params, symmetry, defect mapping
-ExtractSpectrumSkill     -- peak extraction from XRD / Raman / XPS
-CompareStructuresSkill   -- quantitative diff between multiple structure images
-ValidateCaptionSkill     -- consistency check between figure and caption
-DetectAnomalySkill       -- anomaly detection and severity ranking
-
-Legacy skills (stub implementations kept for backward compatibility)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-SpectrumReadingSkill     -- basic spectrum reading (generic, unstructured)
-MolecularStructureSkill  -- SMILES / functional group extraction
-MicroscopySkill          -- morphology description
-
-Typed output models
-~~~~~~~~~~~~~~~~~~~
-StructureAnalysis, LatticeParams, DefectLocation
-SpectrumData, Peak
-StructureComparison, DiffRegion, QuantitativeChange
-CaptionValidation
-AnomalyReport, Anomaly
-
-Registry
-~~~~~~~~
-SkillRegistry            -- OOP registry class (shares state with functional API)
-DEFAULT_REGISTRY         -- pre-built instance with all five skills registered
-register_skill           -- register a custom skill at runtime
-get_skill                -- retrieve a skill by name
-list_skills              -- list all registered skill names
 """
 
 from chemvision.skills.analyze_structure import AnalyzeStructureSkill
 from chemvision.skills.base import BaseSkill, SkillResult
 from chemvision.skills.compare_structures import CompareStructuresSkill
 from chemvision.skills.detect_anomaly import DetectAnomalySkill
+from chemvision.skills.extract_reaction import ExtractReactionSkill
 from chemvision.skills.extract_spectrum import ExtractSpectrumSkill
 from chemvision.skills.microscopy import MicroscopySkill
 from chemvision.skills.molecular import MolecularStructureSkill
@@ -52,12 +18,28 @@ from chemvision.skills.outputs import (
     CaptionValidation,
     DefectLocation,
     DiffRegion,
+    FunctionalGroup,
     LatticeParams,
+    MicroscopyAnalysis,
+    MolecularStructureData,
+    Molecule,
+    MorphologyInfo,
+    ParticleMeasurement,
     Peak,
     QuantitativeChange,
+    ReactionConditions,
+    ReactionData,
+    ScaleBar,
+    SizeStatistics,
     SpectrumData,
+    StereocenterInfo,
     StructureAnalysis,
     StructureComparison,
+)
+from chemvision.skills.property_prediction import (
+    OptimisedCandidate,
+    PropertyPredictionResult,
+    PropertyPredictionSkill,
 )
 from chemvision.skills.registry import get_skill, list_skills, register_skill
 from chemvision.skills.skill_registry import DEFAULT_REGISTRY, SkillRegistry
@@ -68,16 +50,18 @@ __all__ = [
     # Base
     "BaseSkill",
     "SkillResult",
-    # New typed skills
+    # 9 Core Registered Skills
     "AnalyzeStructureSkill",
     "ExtractSpectrumSkill",
     "CompareStructuresSkill",
     "ValidateCaptionSkill",
     "DetectAnomalySkill",
-    # Legacy skills
-    "SpectrumReadingSkill",
-    "MolecularStructureSkill",
+    "ExtractReactionSkill",
     "MicroscopySkill",
+    "MolecularStructureSkill",
+    "PropertyPredictionSkill",
+    # Auxiliary general spectrum skill
+    "SpectrumReadingSkill",
     # Typed outputs
     "StructureAnalysis",
     "LatticeParams",
@@ -90,6 +74,19 @@ __all__ = [
     "CaptionValidation",
     "AnomalyReport",
     "Anomaly",
+    "ReactionData",
+    "ReactionConditions",
+    "Molecule",
+    "MolecularStructureData",
+    "FunctionalGroup",
+    "StereocenterInfo",
+    "MicroscopyAnalysis",
+    "MorphologyInfo",
+    "ParticleMeasurement",
+    "SizeStatistics",
+    "ScaleBar",
+    "PropertyPredictionResult",
+    "OptimisedCandidate",
     # Registry
     "SkillRegistry",
     "DEFAULT_REGISTRY",

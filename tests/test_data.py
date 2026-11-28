@@ -362,7 +362,6 @@ def _make_mock_structure(symbols: list[str] = None) -> Any:
 
 
 def test_parsed_structure_basic_properties() -> None:
-    from chemvision.data.synthetic import ParsedStructure
 
     structure = _make_mock_structure()
     assert structure.n_atoms == 8

@@ -16,14 +16,12 @@ pypdf>=4.2, anthropic>=0.40, requests>=2.32, pillow>=10
 from __future__ import annotations
 
 import base64
-import logging
-
-logger = logging.getLogger(__name__)
 import io
 import json
+import logging
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +29,8 @@ import requests
 from PIL import Image as PILImage
 
 from chemvision.data.schema import ImageDomain, ImageRecord
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -182,11 +182,11 @@ class LiteratureScraper:
             # Prefer best_oa_location
             best = data.get("best_oa_location")
             if best and best.get("url_for_pdf"):
-                return best["url_for_pdf"]
+                return str(best["url_for_pdf"])
             # Fallback: scan all OA locations
             for loc in data.get("oa_locations", []):
                 if loc.get("url_for_pdf"):
-                    return loc["url_for_pdf"]
+                    return str(loc["url_for_pdf"])
         except (requests.RequestException, TimeoutError) as exc:
             logger.warning("Unpaywall lookup failed for %s: %s", doi, exc)
         except (json.JSONDecodeError, KeyError, ValueError) as exc:
@@ -235,7 +235,9 @@ class LiteratureScraper:
             try:
                 page_images = page.images
             except (OSError, ValueError) as exc:
-                logger.warning("Failed to extract images from page %d of %s: %s", page_num, source_id, exc)
+                logger.warning(
+                    "Failed to extract images from page %d of %s: %s", page_num, source_id, exc
+                )
                 continue
 
             for img in page_images:
@@ -262,7 +264,9 @@ class LiteratureScraper:
                         )
                     )
                 except (OSError, ValueError) as exc:
-                    logger.warning("Failed to process image on page %d of %s: %s", page_num, source_id, exc)
+                    logger.warning(
+                        "Failed to process image on page %d of %s: %s", page_num, source_id, exc
+                    )
                     continue
 
         return figures
@@ -292,11 +296,11 @@ class LiteratureScraper:
 
         pattern = re.compile(
             r"(?:Fig(?:ure)?\.?\s*|FIG\.?\s*)(\d{1,3})"  # "Figure N" / "Fig. N"
-            r"[.\s|:]\s*"                                   # separator
-            r"(.*?)"                                        # caption body (lazy)
-            r"(?="                                          # lookahead for end
+            r"[.\s|:]\s*"  # separator
+            r"(.*?)"  # caption body (lazy)
+            r"(?="  # lookahead for end
             r"(?:Fig(?:ure)?\.?\s*|FIG\.?\s*)\d{1,3}[.\s|:]"  # next figure
-            r"|\Z"                                          # or end of string
+            r"|\Z"  # or end of string
             r")",
             re.IGNORECASE | re.DOTALL,
         )
@@ -347,9 +351,7 @@ class LiteratureScraper:
             ) from exc
 
         client = (
-            anthropic.Anthropic(api_key=self._api_key)
-            if self._api_key
-            else anthropic.Anthropic()
+            anthropic.Anthropic(api_key=self._api_key) if self._api_key else anthropic.Anthropic()
         )
 
         system_prompt = (
@@ -391,20 +393,19 @@ class LiteratureScraper:
         )
 
         try:
+            messages_payload: Any = [{"role": "user", "content": user_content}]
             response = client.messages.create(
                 model=self._HAIKU_MODEL,
                 max_tokens=512,
                 system=system_prompt,
-                messages=[{"role": "user", "content": user_content}],
+                messages=messages_payload,
             )
             raw_text = next(
                 (b.text for b in response.content if b.type == "text"),
                 "[]",
             )
             # Strip accidental markdown code fences
-            raw_text = re.sub(
-                r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.MULTILINE
-            )
+            raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.MULTILINE)
             pairs = json.loads(raw_text)
             if not isinstance(pairs, list):
                 return []
@@ -445,11 +446,7 @@ class LiteratureScraper:
 
         records: list[ImageRecord] = []
         safe_ident = re.sub(r"[^\w\-.]", "_", ident)
-        source_tag = (
-            "literature_arxiv"
-            if re.match(r"^\d{4}\.\d{4,5}", ident)
-            else "literature_doi"
-        )
+        source_tag = "literature_arxiv" if re.match(r"^\d{4}\.\d{4,5}", ident) else "literature_doi"
 
         for fig in figures:
             # Persist image to disk

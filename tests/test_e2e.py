@@ -24,7 +24,7 @@ import json
 import time
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -71,6 +71,7 @@ def xrd_images(tmp_path_factory: pytest.TempPathFactory) -> list[str]:
 # Mock vision model responses keyed by skill + image index
 # ---------------------------------------------------------------------------
 
+
 def _xrd_peaks_json(temperature: float, confidence: float) -> str:
     """Return a realistic-looking extract_spectrum JSON response."""
     if temperature <= 200:
@@ -98,49 +99,55 @@ def _xrd_peaks_json(temperature: float, confidence: float) -> str:
         phase = "rutile"
         grain_nm = 45.2
 
-    return json.dumps({
-        "spectrum_type": "XRD",
-        "phase": phase,
-        "peaks": peaks,
-        "grain_size_nm": grain_nm,
-        "confidence": confidence,
-    })
+    return json.dumps(
+        {
+            "spectrum_type": "XRD",
+            "phase": phase,
+            "peaks": peaks,
+            "grain_size_nm": grain_nm,
+            "confidence": confidence,
+        }
+    )
 
 
 def _compare_json(confidence: float = 0.87) -> str:
-    return json.dumps({
-        "summary": (
-            "Phase transformation from anatase to rutile observed between 400°C and 600°C. "
-            "Grain size increases monotonically: 18.5 nm (200°C) → 28.1 nm (400°C) → 45.2 nm (600°C)."
+    return json.dumps(
+        {
+            "summary": (
+                "Phase transformation from anatase to rutile observed between 400°C and 600°C. "
+                "Grain size increases monotonically: 18.5 nm (200°C) → 28.1 nm (400°C) → 45.2 nm (600°C)."
+            ),
+            "diff_regions": [
+                {"region": "25.3° peak", "change": "decreasing", "magnitude": 0.6},
+                {"region": "27.5° peak", "change": "increasing", "magnitude": 1.0},
+            ],
+            "quantitative_changes": [
+                {"parameter": "rutile_fraction", "at_200C": 0.05, "at_400C": 0.40, "at_600C": 0.95},
+                {"parameter": "grain_size_nm", "at_200C": 18.5, "at_400C": 28.1, "at_600C": 45.2},
+            ],
+            "confidence": confidence,
+        }
+    )
+
+
+_FINAL_ANSWER = json.dumps(
+    {
+        "phase_transition_temperature": 500,
+        "phase_transition_temperature_unit": "°C",
+        "transition_description": (
+            "Anatase → rutile phase transition occurs near 500°C, "
+            "based on the emergence of the rutile 110 peak at 27.45° 2θ."
         ),
-        "diff_regions": [
-            {"region": "25.3° peak", "change": "decreasing", "magnitude": 0.6},
-            {"region": "27.5° peak", "change": "increasing", "magnitude": 1.0},
+        "grain_size_vs_temperature": [
+            {"temperature_c": 200, "grain_size_nm": 18.5},
+            {"temperature_c": 400, "grain_size_nm": 28.1},
+            {"temperature_c": 600, "grain_size_nm": 45.2},
         ],
-        "quantitative_changes": [
-            {"parameter": "rutile_fraction", "at_200C": 0.05, "at_400C": 0.40, "at_600C": 0.95},
-            {"parameter": "grain_size_nm",   "at_200C": 18.5, "at_400C": 28.1, "at_600C": 45.2},
-        ],
-        "confidence": confidence,
-    })
-
-
-_FINAL_ANSWER = json.dumps({
-    "phase_transition_temperature": 500,
-    "phase_transition_temperature_unit": "°C",
-    "transition_description": (
-        "Anatase → rutile phase transition occurs near 500°C, "
-        "based on the emergence of the rutile 110 peak at 27.45° 2θ."
-    ),
-    "grain_size_vs_temperature": [
-        {"temperature_c": 200, "grain_size_nm": 18.5},
-        {"temperature_c": 400, "grain_size_nm": 28.1},
-        {"temperature_c": 600, "grain_size_nm": 45.2},
-    ],
-    "dominant_phase_at_200C": "anatase",
-    "dominant_phase_at_400C": "mixed",
-    "dominant_phase_at_600C": "rutile",
-})
+        "dominant_phase_at_200C": "anatase",
+        "dominant_phase_at_400C": "mixed",
+        "dominant_phase_at_600C": "rutile",
+    }
+)
 
 
 # ---------------------------------------------------------------------------
@@ -183,22 +190,46 @@ def _build_planner_sequence() -> list[MagicMock]:
         # Step 1: extract spectrum from image 0 (200°C)
         _build_mock_response(
             text="I'll extract XRD peaks from each image starting with the 200°C scan.",
-            tool_calls=[{"id": "c1", "name": "extract_spectrum", "input": {"image_index": 0, "spectrum_type": "XRD"}}],
+            tool_calls=[
+                {
+                    "id": "c1",
+                    "name": "extract_spectrum",
+                    "input": {"image_index": 0, "spectrum_type": "XRD"},
+                }
+            ],
         ),
         # Step 2: extract spectrum from image 1 (400°C)
         _build_mock_response(
             text="Now extracting peaks from the 400°C scan.",
-            tool_calls=[{"id": "c2", "name": "extract_spectrum", "input": {"image_index": 1, "spectrum_type": "XRD"}}],
+            tool_calls=[
+                {
+                    "id": "c2",
+                    "name": "extract_spectrum",
+                    "input": {"image_index": 1, "spectrum_type": "XRD"},
+                }
+            ],
         ),
         # Step 3: extract spectrum from image 2 (600°C)
         _build_mock_response(
             text="Now extracting peaks from the 600°C scan.",
-            tool_calls=[{"id": "c3", "name": "extract_spectrum", "input": {"image_index": 2, "spectrum_type": "XRD"}}],
+            tool_calls=[
+                {
+                    "id": "c3",
+                    "name": "extract_spectrum",
+                    "input": {"image_index": 2, "spectrum_type": "XRD"},
+                }
+            ],
         ),
         # Step 4: compare all three spectra
         _build_mock_response(
             text="I'll compare the three patterns to identify the transition temperature.",
-            tool_calls=[{"id": "c4", "name": "compare_structures", "input": {"image_indices": [0, 1, 2], "comparison_type": "phase"}}],
+            tool_calls=[
+                {
+                    "id": "c4",
+                    "name": "compare_structures",
+                    "input": {"image_indices": [0, 1, 2], "comparison_type": "phase"},
+                }
+            ],
         ),
         # Step 5: emit final answer
         _build_mock_response(
@@ -233,7 +264,9 @@ def _mock_vision_generate(image: Any, prompt: str) -> str:
 class TestXRDPhaseTransitionE2E:
     """End-to-end test: 3-image XRD phase transition analysis."""
 
-    def _build_agent(self, planner_responses: list[MagicMock]) -> tuple[ChemVisionAgent, MagicMock, MagicMock]:
+    def _build_agent(
+        self, planner_responses: list[MagicMock]
+    ) -> tuple[ChemVisionAgent, MagicMock, MagicMock]:
         cfg = AgentConfig(anthropic_api_key="fake-key", verbose=False, max_steps=10)
         agent = ChemVisionAgent(cfg)
 
@@ -242,7 +275,10 @@ class TestXRDPhaseTransitionE2E:
         mock_planner.plan.side_effect = planner_responses
         mock_planner.build_initial_message.return_value = [{"role": "user", "content": []}]
         mock_planner.build_tool_result_message.return_value = [
-            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": "obs"}]}
+            {
+                "role": "user",
+                "content": [{"type": "tool_result", "tool_use_id": "x", "content": "obs"}],
+            }
         ]
         mock_planner.assistant_message.return_value = {"role": "assistant", "content": []}
         mock_planner.extract_text.side_effect = lambda r: getattr(r, "_text", "")
@@ -292,9 +328,7 @@ class TestXRDPhaseTransitionE2E:
 
         report = agent.run(question=QUESTION, image_paths=xrd_images)
 
-        spectrum_calls = [
-            log for log in report.tool_logs if log.skill_name == "extract_spectrum"
-        ]
+        spectrum_calls = [log for log in report.tool_logs if log.skill_name == "extract_spectrum"]
         assert len(spectrum_calls) >= 3, (
             f"Expected ≥3 extract_spectrum calls, got {len(spectrum_calls)}"
         )
@@ -306,9 +340,7 @@ class TestXRDPhaseTransitionE2E:
 
         report = agent.run(question=QUESTION, image_paths=xrd_images)
 
-        compare_calls = [
-            log for log in report.tool_logs if log.skill_name == "compare_structures"
-        ]
+        compare_calls = [log for log in report.tool_logs if log.skill_name == "compare_structures"]
         assert len(compare_calls) >= 1, (
             f"Expected ≥1 compare_structures call, got {len(compare_calls)}"
         )
@@ -330,13 +362,9 @@ class TestXRDPhaseTransitionE2E:
         assert isinstance(ptt, (int, float)), (
             f"phase_transition_temperature must be numeric, got {type(ptt)}"
         )
-        assert 300 <= ptt <= 700, (
-            f"Physically unreasonable transition temp: {ptt}°C"
-        )
+        assert 300 <= ptt <= 700, f"Physically unreasonable transition temp: {ptt}°C"
 
-    def test_all_intermediate_confidence_scores_logged(
-        self, xrd_images: list[str]
-    ) -> None:
+    def test_all_intermediate_confidence_scores_logged(self, xrd_images: list[str]) -> None:
         """Every skill tool log must record a non-None confidence score."""
         responses = _build_planner_sequence()
         agent, _, _ = self._build_agent(responses)
@@ -344,15 +372,11 @@ class TestXRDPhaseTransitionE2E:
         report = agent.run(question=QUESTION, image_paths=xrd_images)
 
         # exclude final_answer pseudo-tool (it has no confidence)
-        skill_logs = [
-            log for log in report.tool_logs if log.skill_name != "final_answer"
-        ]
+        skill_logs = [log for log in report.tool_logs if log.skill_name != "final_answer"]
         assert len(skill_logs) >= 1, "No skill logs recorded."
 
         missing = [log.skill_name for log in skill_logs if log.confidence is None]
-        assert not missing, (
-            f"These skill calls have no confidence logged: {missing}"
-        )
+        assert not missing, f"These skill calls have no confidence logged: {missing}"
 
     def test_total_latency_below_30_seconds(self, xrd_images: list[str]) -> None:
         """The entire agent run (with mocked I/O) must complete in < 30 s."""
@@ -429,8 +453,8 @@ class TestXRDPhaseTransitionE2E:
         assert elapsed < MAX_LATENCY_S
 
         # Tool call counts
-        spectrum_count = sum(1 for l in report.tool_logs if l.skill_name == "extract_spectrum")
-        compare_count = sum(1 for l in report.tool_logs if l.skill_name == "compare_structures")
+        spectrum_count = sum(1 for log in report.tool_logs if log.skill_name == "extract_spectrum")
+        compare_count = sum(1 for log in report.tool_logs if log.skill_name == "compare_structures")
         assert spectrum_count >= 3
         assert compare_count >= 1
 
@@ -465,8 +489,8 @@ class TestXRDImageGenerator:
         gen = XRDImageGenerator(seed=2, transition_temp=500.0)
         samples = gen.generate_temperature_series([200.0, 400.0, 600.0], output_dir=tmp_path)
         phases = [s.dominant_phase for s in samples]
-        assert phases[0] == "anatase"   # 200°C — well below transition
-        assert phases[2] == "rutile"    # 600°C — well above transition
+        assert phases[0] == "anatase"  # 200°C — well below transition
+        assert phases[2] == "rutile"  # 600°C — well above transition
 
     def test_grain_size_increases_with_temperature(self, tmp_path: Path) -> None:
         gen = XRDImageGenerator(seed=3)
@@ -489,7 +513,6 @@ class TestXRDImageGenerator:
 
     def test_structured_data_parsed_from_final_answer(self) -> None:
         """AnalysisReport.build parses JSON from final_answer into structured_data."""
-        from chemvision.agent.report import AnalysisReport
 
         report = AnalysisReport.build(
             question="Q",
@@ -501,7 +524,6 @@ class TestXRDImageGenerator:
         assert len(report.structured_data["grain_size_vs_temperature"]) == 3
 
     def test_non_json_final_answer_leaves_structured_data_empty(self) -> None:
-        from chemvision.agent.report import AnalysisReport
 
         report = AnalysisReport.build(
             question="Q",

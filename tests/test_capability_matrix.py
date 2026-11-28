@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from PIL import Image as PILImage
@@ -13,9 +12,7 @@ from PIL import Image as PILImage
 from chemvision.audit.matrix import (
     CapabilityMatrix,
     CellResult,
-    Difficulty,
     MatrixConfig,
-    TaskType,
 )
 
 
@@ -119,9 +116,7 @@ def test_score_answer_substring_match() -> None:
 
 
 def test_score_answer_exact_match() -> None:
-    assert CapabilityMatrix._score_answer(
-        "1720 cm-1", "1720 cm-1", strategy="exact"
-    )
+    assert CapabilityMatrix._score_answer("1720 cm-1", "1720 cm-1", strategy="exact")
 
 
 def test_score_answer_exact_fails_substring() -> None:

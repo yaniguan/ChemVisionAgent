@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from chemvision.audit.config import AuditConfig
-from chemvision.audit.matrix import CapabilityMatrix, MatrixConfig
 from chemvision.audit.report import AuditReport, SkillScore
 from chemvision.data.schema import ImageRecord
 from chemvision.models.base import BaseVisionModel
@@ -79,11 +77,7 @@ class AuditRunner:
                 )
             )
 
-        overall = (
-            sum(s.accuracy for s in skill_scores) / len(skill_scores)
-            if skill_scores
-            else 0.0
-        )
+        overall = sum(s.accuracy for s in skill_scores) / len(skill_scores) if skill_scores else 0.0
         report = AuditReport(
             model_name=self.config.model_name,
             skill_scores=skill_scores,

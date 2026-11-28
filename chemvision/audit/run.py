@@ -18,11 +18,10 @@ from __future__ import annotations
 
 import argparse
 import logging
+from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
-import json
-import sys
-from pathlib import Path
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +89,7 @@ def _build_parser() -> argparse.ArgumentParser:
 # ---------------------------------------------------------------------------
 
 
-def _load_records(dataset_path: Path) -> list:
+def _load_records(dataset_path: Path) -> list[Any]:
     """Load ImageRecord objects from a JSONL file or directory of JSONL files."""
     from chemvision.data.schema import ImageRecord
 
@@ -121,7 +120,8 @@ def _load_records(dataset_path: Path) -> list:
 # ---------------------------------------------------------------------------
 
 
-def _load_model(model_id: str, backend: str):
+def _load_model(model_id: str, backend: str) -> Any:
+    from chemvision.models.base import BaseVisionModel
     from chemvision.models.config import ModelConfig
 
     cfg = ModelConfig(
@@ -129,11 +129,14 @@ def _load_model(model_id: str, backend: str):
         device="cuda",
         dtype="bfloat16",
     )
+    model: BaseVisionModel
     if backend == "qwen":
         from chemvision.models.qwen_vl import QwenVLWrapper
+
         model = QwenVLWrapper(cfg)
     else:
         from chemvision.models.llava import LLaVAWrapper
+
         model = LLaVAWrapper(cfg)
 
     model.load()
@@ -173,8 +176,7 @@ def main(argv: list[str] | None = None) -> None:
     for task in matrix.TASK_TYPES:
         row = {d: matrix.get_score(task, d) for d in matrix.DIFFICULTIES}
         row_str = "  ".join(
-            f"{d[:3]}={v:.2f}" if v == v else f"{d[:3]}=N/A"
-            for d, v in row.items()
+            f"{d[:3]}={v:.2f}" if v == v else f"{d[:3]}=N/A" for d, v in row.items()
         )
         logger.info("  %s %s", task.ljust(30), row_str)
 
@@ -194,8 +196,13 @@ def main(argv: list[str] | None = None) -> None:
 
         logger.info(" Reliability envelope:")
         for dtype, res in envelope.results.items():
-            logger.info("  %-22s critical=%.2f %-14s robustness=%s",
-                        dtype, res.critical_param, res.param_unit, res.robustness_label)
+            logger.info(
+                "  %-22s critical=%.2f %-14s robustness=%s",
+                dtype,
+                res.critical_param,
+                res.param_unit,
+                res.robustness_label,
+            )
     else:
         logger.info(" Degradation testing skipped (--no-degrade).")
 
@@ -204,7 +211,7 @@ def main(argv: list[str] | None = None) -> None:
 
     logger.info(" Generating audit report …")
     gen = AuditReportGenerator(matrix, envelope)
-    report_path = gen.generate(output_dir=output_dir)
+    gen.generate(output_dir=output_dir)
     logger.info(" Report written to: {report_path}")
 
     envelope_path = output_dir / "reliability_envelope.json"

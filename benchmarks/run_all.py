@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")  # non-interactive for CI
 
 import matplotlib.pyplot as plt
@@ -131,17 +132,22 @@ if prop_emb_pca.shape[1] < fp_emb_pca.shape[1]:
 recall_pca = retrieval_recall_at_k(prop_emb_pca, fp_emb_pca)
 print(f"  PCA:               {recall_pca}")
 
+
 # --- Baseline 3: Autoencoder (MLP, unsupervised) ---
 class SimpleAE(torch.nn.Module):
     def __init__(self, in_dim, latent):
         super().__init__()
         self.enc = torch.nn.Sequential(
-            torch.nn.Linear(in_dim, 256), torch.nn.ReLU(), torch.nn.Linear(256, latent))
+            torch.nn.Linear(in_dim, 256), torch.nn.ReLU(), torch.nn.Linear(256, latent)
+        )
         self.dec = torch.nn.Sequential(
-            torch.nn.Linear(latent, 256), torch.nn.ReLU(), torch.nn.Linear(256, in_dim))
+            torch.nn.Linear(latent, 256), torch.nn.ReLU(), torch.nn.Linear(256, in_dim)
+        )
+
     def forward(self, x):
         z = self.enc(x)
         return self.dec(z), z
+
 
 ae_fp = SimpleAE(fps.shape[1], 128)
 ae_prop = SimpleAE(props.shape[1], 128)
@@ -153,9 +159,12 @@ t_prop_train = torch.tensor(props_train_n, dtype=torch.float32)
 for epoch in range(80):
     recon_fp, z_fp = ae_fp(t_fp_train)
     recon_prop, z_prop = ae_prop(t_prop_train)
-    loss = torch.nn.functional.mse_loss(recon_fp, t_fp_train) + \
-           torch.nn.functional.mse_loss(recon_prop, t_prop_train)
-    opt_ae.zero_grad(); loss.backward(); opt_ae.step()
+    loss = torch.nn.functional.mse_loss(recon_fp, t_fp_train) + torch.nn.functional.mse_loss(
+        recon_prop, t_prop_train
+    )
+    opt_ae.zero_grad()
+    loss.backward()
+    opt_ae.step()
 
 with torch.no_grad():
     _, z_fp_test = ae_fp(torch.tensor(fps_test, dtype=torch.float32))
@@ -170,8 +179,14 @@ print(f"  Autoencoder:       {recall_ae}")
 # --- CSCA (ours) ---
 from chemvision.models.csca import CSCATrainer, CSCAConfig
 
-csca_config = CSCAConfig(fp_dim=fps.shape[1], prop_dim=props.shape[1],
-                         latent_dim=128, hidden_dim=256, learning_rate=1e-3, seed=42)
+csca_config = CSCAConfig(
+    fp_dim=fps.shape[1],
+    prop_dim=props.shape[1],
+    latent_dim=128,
+    hidden_dim=256,
+    learning_rate=1e-3,
+    seed=42,
+)
 csca_trainer = CSCATrainer(csca_config)
 csca_result = csca_trainer.train(fps_train, props_train, epochs=120, batch_size=32, patience=25)
 
@@ -179,13 +194,20 @@ csca_model = csca_trainer.model
 csca_model.eval()
 with torch.no_grad():
     fp_emb_csca = csca_model.encode_fingerprint(torch.tensor(fps_test, dtype=torch.float32)).numpy()
-    prop_emb_csca = csca_model.encode_properties(torch.tensor(props_test_n, dtype=torch.float32)).numpy()
+    prop_emb_csca = csca_model.encode_properties(
+        torch.tensor(props_test_n, dtype=torch.float32)
+    ).numpy()
 recall_csca = retrieval_recall_at_k(prop_emb_csca, fp_emb_csca)
 print(f"  CSCA (ours):       {recall_csca}")
 print(f"  CSCA training: {csca_result.epochs} epochs, final_loss={csca_result.final_loss:.4f}")
 
 # --- Plot ---
-methods = ["Random\nProjection", "PCA\n(unsupervised)", "Autoencoder\n(unsupervised)", "CSCA\n(ours)"]
+methods = [
+    "Random\nProjection",
+    "PCA\n(unsupervised)",
+    "Autoencoder\n(unsupervised)",
+    "CSCA\n(ours)",
+]
 k_vals = ["R@1", "R@5", "R@10"]
 all_recalls = [recall_random, recall_pca, recall_ae, recall_csca]
 colors = ["#bbb", "#aaa", "#888", "#e15759"]
@@ -195,13 +217,27 @@ x = np.arange(len(methods))
 w = 0.25
 for i, k in enumerate(k_vals):
     vals = [r[k] for r in all_recalls]
-    bars = ax.bar(x + i * w, vals, w, label=k, color=["steelblue", "darkorange", "seagreen"][i],
-                  edgecolor="black", alpha=0.85)
+    bars = ax.bar(
+        x + i * w,
+        vals,
+        w,
+        label=k,
+        color=["steelblue", "darkorange", "seagreen"][i],
+        edgecolor="black",
+        alpha=0.85,
+    )
     for bar, v in zip(bars, vals):
-        ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.01,
-                f"{v:.0%}", ha="center", va="bottom", fontsize=8)
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.01,
+            f"{v:.0%}",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+        )
 
-ax.set_xticks(x + w); ax.set_xticklabels(methods, fontsize=10)
+ax.set_xticks(x + w)
+ax.set_xticklabels(methods, fontsize=10)
 ax.set_ylabel("Recall", fontsize=12)
 ax.set_title("Benchmark 1: Cross-Modal Retrieval (Property → Structure)", fontsize=13)
 ax.legend(fontsize=10)
@@ -210,15 +246,19 @@ ax.grid(True, alpha=0.3, axis="y")
 save_fig("01_csca_retrieval")
 
 ALL_RESULTS["csca_retrieval"] = {
-    "random": recall_random, "pca": recall_pca,
-    "autoencoder": recall_ae, "csca_ours": recall_csca,
-    "csca_epochs": csca_result.epochs, "csca_loss": csca_result.final_loss,
+    "random": recall_random,
+    "pca": recall_pca,
+    "autoencoder": recall_ae,
+    "csca_ours": recall_csca,
+    "csca_epochs": csca_result.epochs,
+    "csca_loss": csca_result.final_loss,
 }
 
 # CSCA loss curve
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.plot(csca_result.loss_history, color="#e15759", linewidth=2)
-ax.set_xlabel("Epoch"); ax.set_ylabel("InfoNCE Loss")
+ax.set_xlabel("Epoch")
+ax.set_ylabel("InfoNCE Loss")
 ax.set_title("CSCA Training Convergence")
 ax.grid(True, alpha=0.3)
 save_fig("01_csca_loss_curve")
@@ -253,8 +293,13 @@ def generation_metrics(real_fps, gen_fps, label=""):
     gen_norm = gen_fps / (np.linalg.norm(gen_fps, axis=1, keepdims=True) + 1e-9)
     nn_sim = np.max(gen_norm @ real_norm.T, axis=1).mean()
 
-    return {"validity": validity, "uniqueness": uniqueness, "novelty": novelty,
-            "MMD": mmd, "NN_similarity": float(nn_sim)}
+    return {
+        "validity": validity,
+        "uniqueness": uniqueness,
+        "novelty": novelty,
+        "MMD": mmd,
+        "NN_similarity": float(nn_sim),
+    }
 
 
 N_GEN = min(50, len(props_test))
@@ -267,34 +312,48 @@ metrics_random = generation_metrics(fps_train, gen_random)
 print(f"  Random Bernoulli: {metrics_random}")
 
 # --- Baseline 2: Gaussian noise around mean ---
-gen_gauss = np.clip(fps_train.mean(0) + np.random.randn(N_GEN, fps.shape[1]) * fps_train.std(0), 0, 1)
+gen_gauss = np.clip(
+    fps_train.mean(0) + np.random.randn(N_GEN, fps.shape[1]) * fps_train.std(0), 0, 1
+)
 gen_gauss = (gen_gauss > 0.5).astype(np.float32)
 metrics_gauss = generation_metrics(fps_train, gen_gauss)
 print(f"  Gaussian noise:   {metrics_gauss}")
+
 
 # --- Baseline 3: VAE (simple) ---
 class SimpleVAE(torch.nn.Module):
     def __init__(self, in_dim, latent, cond_dim):
         super().__init__()
         self.enc = torch.nn.Sequential(
-            torch.nn.Linear(in_dim + cond_dim, 256), torch.nn.ReLU(),
-            torch.nn.Linear(256, 128), torch.nn.ReLU())
+            torch.nn.Linear(in_dim + cond_dim, 256),
+            torch.nn.ReLU(),
+            torch.nn.Linear(256, 128),
+            torch.nn.ReLU(),
+        )
         self.mu_head = torch.nn.Linear(128, latent)
         self.logvar_head = torch.nn.Linear(128, latent)
         self.dec = torch.nn.Sequential(
-            torch.nn.Linear(latent + cond_dim, 128), torch.nn.ReLU(),
-            torch.nn.Linear(128, 256), torch.nn.ReLU(),
-            torch.nn.Linear(256, in_dim), torch.nn.Sigmoid())
+            torch.nn.Linear(latent + cond_dim, 128),
+            torch.nn.ReLU(),
+            torch.nn.Linear(128, 256),
+            torch.nn.ReLU(),
+            torch.nn.Linear(256, in_dim),
+            torch.nn.Sigmoid(),
+        )
+
     def encode(self, x, c):
         h = self.enc(torch.cat([x, c], dim=-1))
         return self.mu_head(h), self.logvar_head(h)
+
     def decode(self, z, c):
         return self.dec(torch.cat([z, c], dim=-1))
+
     def forward(self, x, c):
         mu, logvar = self.encode(x, c)
         std = torch.exp(0.5 * logvar)
         z = mu + std * torch.randn_like(std)
         return self.decode(z, c), mu, logvar
+
 
 vae = SimpleVAE(fps.shape[1], 64, props.shape[1])
 opt_vae = torch.optim.Adam(vae.parameters(), lr=1e-3)
@@ -306,7 +365,9 @@ for epoch in range(100):
     bce = torch.nn.functional.binary_cross_entropy(recon, t_fp, reduction="sum")
     kld = -0.5 * torch.sum(1 + logvar - mu.pow(2) - logvar.exp())
     loss = (bce + kld) / len(t_fp)
-    opt_vae.zero_grad(); loss.backward(); opt_vae.step()
+    opt_vae.zero_grad()
+    loss.backward()
+    opt_vae.step()
 
 vae.eval()
 with torch.no_grad():
@@ -318,10 +379,14 @@ metrics_vae = generation_metrics(fps_train, gen_vae)
 print(f"  Conditional VAE:  {metrics_vae}")
 
 # --- Flow Matching (ours) ---
-from chemvision.generation._experimental.flow_matcher import ConditionalFlowMatcher, FlowMatcherConfig
+from chemvision.generation._experimental.flow_matcher import (
+    ConditionalFlowMatcher,
+    FlowMatcherConfig,
+)
 
-fm_config = FlowMatcherConfig(fp_dim=fps.shape[1], cond_dim=props.shape[1],
-                              hidden_dim=256, n_layers=3, seed=42)
+fm_config = FlowMatcherConfig(
+    fp_dim=fps.shape[1], cond_dim=props.shape[1], hidden_dim=256, n_layers=3, seed=42
+)
 cfm = ConditionalFlowMatcher(fm_config)
 fm_result = cfm.train(fps_train, props_train, epochs=100, batch_size=32, patience=25)
 
@@ -347,8 +412,13 @@ for i, (mname, mlabel) in enumerate(zip(metric_names, metric_labels)):
     axes[i].set_ylim(0, 1.15)
     axes[i].grid(True, alpha=0.3, axis="y")
     for bar, v in zip(bars, vals):
-        axes[i].text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.02,
-                     f"{v:.0%}", ha="center", fontsize=9)
+        axes[i].text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.02,
+            f"{v:.0%}",
+            ha="center",
+            fontsize=9,
+        )
     axes[i].tick_params(axis="x", labelsize=8)
 
 plt.suptitle("Benchmark 2: Conditional Molecular Generation", fontsize=14, fontweight="bold")
@@ -369,15 +439,19 @@ save_fig("02_flow_mmd")
 # FM loss curve
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.plot(fm_result.loss_history, color="#e15759", linewidth=2)
-ax.set_xlabel("Epoch"); ax.set_ylabel("MSE Loss")
+ax.set_xlabel("Epoch")
+ax.set_ylabel("MSE Loss")
 ax.set_title("Flow Matcher Training Convergence")
 ax.grid(True, alpha=0.3)
 save_fig("02_flow_loss_curve")
 
 ALL_RESULTS["flow_generation"] = {
-    "random": metrics_random, "gaussian": metrics_gauss,
-    "vae": metrics_vae, "flow_ours": metrics_flow,
-    "fm_epochs": fm_result.epochs, "fm_loss": fm_result.final_loss,
+    "random": metrics_random,
+    "gaussian": metrics_gauss,
+    "vae": metrics_vae,
+    "flow_ours": metrics_flow,
+    "fm_epochs": fm_result.epochs,
+    "fm_loss": fm_result.final_loss,
 }
 print()
 
@@ -396,22 +470,32 @@ from chemvision.generation.pareto_mcts import ParetoMCTS, Objective, Candidate
 pred = PropertyPredictor(use_mace=False)
 SEED_MOL = "CC(=O)Oc1ccccc1C(=O)O"
 
-def obj_qed(s): return pred.predict(s).qed or 0
-def obj_mw_inv(s): return 1.0 / max(pred.predict(s).mw or 500, 1)
-def obj_logp(s): return -abs((pred.predict(s).logp or 5) - 2.0)
+
+def obj_qed(s):
+    return pred.predict(s).qed or 0
 
 
-def hypervolume_2d(points, ref):
-    """Compute 2D hypervolume indicator."""
-    pts = sorted(points, key=lambda p: -p[0])
+def obj_mw_inv(s):
+    return 1.0 / max(pred.predict(s).mw or 500, 1)
+
+
+def obj_logp(s):
+    return -abs((pred.predict(s).logp or 5) - 2.0)
+
+
+def hypervolume_2d(points: list[tuple[float, float]], ref: tuple[float, float]) -> float:
+    """Compute 2D maximisation hypervolume indicator above reference point *ref*."""
+    pts = sorted(
+        [(px, py) for px, py in points if px > ref[0] and py > ref[1]],
+        key=lambda p: (-p[0], -p[1]),
+    )
     hv = 0.0
-    prev_y = ref[1]
+    max_y = ref[1]
     for px, py in pts:
-        if px > ref[0] or py > ref[1]:
-            continue
-        hv += (ref[0] - px) * (prev_y - max(py, ref[1]))
-        prev_y = min(prev_y, py)
-    return hv
+        if py > max_y:
+            hv += (px - ref[0]) * (py - max_y)
+            max_y = py
+    return float(hv)
 
 
 def compute_pareto_front(candidates):
@@ -421,8 +505,9 @@ def compute_pareto_front(candidates):
         for other in candidates:
             if other is c:
                 continue
-            if all(other.scores[k] >= c.scores[k] for k in c.scores) and \
-               any(other.scores[k] > c.scores[k] for k in c.scores):
+            if all(other.scores[k] >= c.scores[k] for k in c.scores) and any(
+                other.scores[k] > c.scores[k] for k in c.scores
+            ):
                 dominated = True
                 break
         if not dominated:
@@ -432,7 +517,6 @@ def compute_pareto_front(candidates):
 
 # --- Baseline 1: Random search ---
 from rdkit import Chem
-from rdkit.Chem import AllChem
 
 rng_rs = np.random.RandomState(42)
 rand_smiles = set()
@@ -451,15 +535,17 @@ for _ in range(500):
 
 rand_candidates = []
 for s in list(rand_smiles)[:100]:
-    q, m, l = obj_qed(s), obj_mw_inv(s), obj_logp(s)
-    rand_candidates.append(Candidate(s, {"qed": q, "mw_inv": m, "logp": l}))
+    q, m, lp = obj_qed(s), obj_mw_inv(s), obj_logp(s)
+    rand_candidates.append(Candidate(s, {"qed": q, "mw_inv": m, "logp": lp}))
 rand_front = compute_pareto_front(rand_candidates)
 print(f"  Random search: {len(rand_front)} Pareto-optimal from {len(rand_candidates)} candidates")
 
 # --- Baseline 2: Greedy (single-objective QED) ---
 greedy_candidates = sorted(rand_candidates, key=lambda c: c.scores["qed"], reverse=True)[:20]
 greedy_front = compute_pareto_front(greedy_candidates)
-print(f"  Greedy QED:    {len(greedy_front)} Pareto-optimal from {len(greedy_candidates)} candidates")
+print(
+    f"  Greedy QED:    {len(greedy_front)} Pareto-optimal from {len(greedy_candidates)} candidates"
+)
 
 # --- Pareto MCTS (ours) ---
 objectives = [
@@ -479,7 +565,7 @@ hv_random = hypervolume_2d([(c.scores["qed"], c.scores["mw_inv"]) for c in rand_
 hv_greedy = hypervolume_2d([(c.scores["qed"], c.scores["mw_inv"]) for c in greedy_front], ref)
 hv_mcts = hypervolume_2d([(c.scores["qed"], c.scores["mw_inv"]) for c in mcts_front], ref)
 
-print(f"\n  Hypervolume (QED × 1/MW, higher=better):")
+print("\n  Hypervolume (QED × 1/MW, higher=better):")
 print(f"    Random:     {hv_random:.6f}")
 print(f"    Greedy:     {hv_greedy:.6f}")
 print(f"    MCTS (ours):{hv_mcts:.6f}")
@@ -509,9 +595,12 @@ save_fig("03_pareto_fronts")
 
 # Hypervolume bar chart
 fig, ax = plt.subplots(figsize=(7, 4))
-ax.bar(["Random\nSearch", "Greedy\n(QED only)", "Pareto MCTS\n(ours)"],
-       [hv_random, hv_greedy, hv_mcts],
-       color=["#bbb", "#4e79a7", "#e15759"], edgecolor="black")
+ax.bar(
+    ["Random\nSearch", "Greedy\n(QED only)", "Pareto MCTS\n(ours)"],
+    [hv_random, hv_greedy, hv_mcts],
+    color=["#bbb", "#4e79a7", "#e15759"],
+    edgecolor="black",
+)
 ax.set_ylabel("Hypervolume (QED × 1/MW)")
 ax.set_title("Benchmark 3: Hypervolume Indicator (higher = better)")
 ax.grid(True, alpha=0.3, axis="y")
@@ -554,8 +643,9 @@ def compute_ece(confs, accs, n_bins=10):
     bins = np.linspace(0, 1, n_bins + 1)
     ece = 0.0
     for i in range(n_bins):
-        mask = (confs > bins[i]) & (confs <= bins[i+1])
-        if mask.sum() == 0: continue
+        mask = (confs > bins[i]) & (confs <= bins[i + 1])
+        if mask.sum() == 0:
+            continue
         ece += (mask.sum() / len(confs)) * abs(accs[mask].mean() - confs[mask].mean())
     return float(ece)
 
@@ -574,7 +664,10 @@ print(f"  Uncalibrated:      ECE={ece_uncal:.4f}, Brier={brier_uncal:.4f}")
 best_t, best_nll = 1.0, float("inf")
 for t in np.arange(0.5, 5.0, 0.1):
     scaled = 1 / (1 + np.exp(-(np.log(np.array(train_c) / (1 - np.array(train_c) + 1e-9))) / t))
-    nll = -np.mean(np.array(train_y) * np.log(scaled + 1e-9) + (1 - np.array(train_y)) * np.log(1 - scaled + 1e-9))
+    nll = -np.mean(
+        np.array(train_y) * np.log(scaled + 1e-9)
+        + (1 - np.array(train_y)) * np.log(1 - scaled + 1e-9)
+    )
     if nll < best_nll:
         best_nll, best_t = nll, t
 
@@ -611,24 +704,40 @@ for ax, title, confs, ece_val, brier_val in zip(axes, titles, cal_confs, eces, b
     bins = np.linspace(0, 1, n_bins + 1)
     bin_accs, bin_confs, bin_counts = [], [], []
     for i in range(n_bins):
-        mask = [(c > bins[i]) and (c <= bins[i+1]) for c in confs]
+        mask = [(c > bins[i]) and (c <= bins[i + 1]) for c in confs]
         if sum(mask) == 0:
-            bin_accs.append(0); bin_confs.append(0); bin_counts.append(0)
+            bin_accs.append(0)
+            bin_confs.append(0)
+            bin_counts.append(0)
             continue
         bc = np.array(confs)[mask]
         by = np.array(test_y)[mask]
-        bin_accs.append(by.mean()); bin_confs.append(bc.mean()); bin_counts.append(len(bc))
+        bin_accs.append(by.mean())
+        bin_confs.append(bc.mean())
+        bin_counts.append(len(bc))
 
     centers = (bins[:-1] + bins[1:]) / 2
-    ax.bar(centers, bin_accs, width=0.08, color="steelblue", edgecolor="navy", alpha=0.7, label="Accuracy")
+    ax.bar(
+        centers,
+        bin_accs,
+        width=0.08,
+        color="steelblue",
+        edgecolor="navy",
+        alpha=0.7,
+        label="Accuracy",
+    )
     ax.plot([0, 1], [0, 1], "k--", alpha=0.5, label="Perfect")
-    ax.set_xlim(0, 1); ax.set_ylim(0, 1)
-    ax.set_xlabel("Confidence"); ax.set_ylabel("Accuracy")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_xlabel("Confidence")
+    ax.set_ylabel("Accuracy")
     ax.set_title(f"{title}\nECE={ece_val:.3f} Brier={brier_val:.3f}", fontsize=10)
     ax.legend(fontsize=8)
     ax.grid(True, alpha=0.2)
 
-plt.suptitle("Benchmark 4: Confidence Calibration — Reliability Diagrams", fontsize=13, fontweight="bold")
+plt.suptitle(
+    "Benchmark 4: Confidence Calibration — Reliability Diagrams", fontsize=13, fontweight="bold"
+)
 plt.tight_layout()
 save_fig("04_calibration_reliability")
 
@@ -674,33 +783,49 @@ print()
 
 print("Benchmark 1: CSCA Cross-Modal Retrieval (Property → Structure)")
 print(f"  {'Method':<25s} {'R@1':>8s} {'R@5':>8s} {'R@10':>8s}")
-for name, res in [("Random Projection", recall_random), ("PCA", recall_pca),
-                  ("Autoencoder", recall_ae), ("CSCA (ours)", recall_csca)]:
+for name, res in [
+    ("Random Projection", recall_random),
+    ("PCA", recall_pca),
+    ("Autoencoder", recall_ae),
+    ("CSCA (ours)", recall_csca),
+]:
     print(f"  {name:<25s} {res['R@1']:>7.1%} {res['R@5']:>7.1%} {res['R@10']:>7.1%}")
 
 print()
 print("Benchmark 2: Conditional Molecular Generation")
-print(f"  {'Method':<25s} {'Validity':>10s} {'Unique':>10s} {'Novelty':>10s} {'NN Sim':>10s} {'MMD':>8s}")
-for name, m in [("Random Bernoulli", metrics_random), ("Gaussian Noise", metrics_gauss),
-                ("Cond. VAE", metrics_vae), ("Flow Matching (ours)", metrics_flow)]:
-    print(f"  {name:<25s} {m['validity']:>9.1%} {m['uniqueness']:>9.1%} {m['novelty']:>9.1%} "
-          f"{m['NN_similarity']:>9.3f} {m['MMD']:>7.1f}")
+print(
+    f"  {'Method':<25s} {'Validity':>10s} {'Unique':>10s} {'Novelty':>10s} {'NN Sim':>10s} {'MMD':>8s}"
+)
+for name, m in [
+    ("Random Bernoulli", metrics_random),
+    ("Gaussian Noise", metrics_gauss),
+    ("Cond. VAE", metrics_vae),
+    ("Flow Matching (ours)", metrics_flow),
+]:
+    print(
+        f"  {name:<25s} {m['validity']:>9.1%} {m['uniqueness']:>9.1%} {m['novelty']:>9.1%} "
+        f"{m['NN_similarity']:>9.3f} {m['MMD']:>7.1f}"
+    )
 
 print()
 print("Benchmark 3: Multi-Objective Optimisation")
 print(f"  {'Method':<25s} {'Front size':>12s} {'Hypervolume':>12s}")
-for name, res in [("Random Search", ALL_RESULTS["pareto_mcts"]["random"]),
-                  ("Greedy QED", ALL_RESULTS["pareto_mcts"]["greedy"]),
-                  ("Pareto MCTS (ours)", ALL_RESULTS["pareto_mcts"]["mcts_ours"])]:
+for name, res in [
+    ("Random Search", ALL_RESULTS["pareto_mcts"]["random"]),
+    ("Greedy QED", ALL_RESULTS["pareto_mcts"]["greedy"]),
+    ("Pareto MCTS (ours)", ALL_RESULTS["pareto_mcts"]["mcts_ours"]),
+]:
     print(f"  {name:<25s} {res['front_size']:>12d} {res['hypervolume']:>12.6f}")
 
 print()
 print("Benchmark 4: Confidence Calibration")
 print(f"  {'Method':<25s} {'ECE':>8s} {'Brier':>8s}")
-for name, res in [("Uncalibrated", ALL_RESULTS["calibration"]["uncalibrated"]),
-                  ("Temperature Scaling", ALL_RESULTS["calibration"]["temperature"]),
-                  ("Isotonic (ours)", ALL_RESULTS["calibration"]["isotonic_ours"]),
-                  ("Platt (ours)", ALL_RESULTS["calibration"]["platt_ours"])]:
+for name, res in [
+    ("Uncalibrated", ALL_RESULTS["calibration"]["uncalibrated"]),
+    ("Temperature Scaling", ALL_RESULTS["calibration"]["temperature"]),
+    ("Isotonic (ours)", ALL_RESULTS["calibration"]["isotonic_ours"]),
+    ("Platt (ours)", ALL_RESULTS["calibration"]["platt_ours"]),
+]:
     print(f"  {name:<25s} {res['ece']:>7.4f} {res['brier']:>7.4f}")
 
 # Save results

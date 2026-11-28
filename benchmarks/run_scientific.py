@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
@@ -69,6 +70,7 @@ stats = builder.build(OUT / "sci_dataset")
 fps, props, splits = MolecularDatasetBuilder.load_arrays(OUT / "sci_dataset")
 
 import pandas as pd
+
 train_df = pd.read_parquet(OUT / "sci_dataset" / "train.parquet")
 test_df = pd.read_parquet(OUT / "sci_dataset" / "test.parquet")
 
@@ -116,16 +118,20 @@ for _ in range(N_GEN):
 
 m_random = compute_moses_metrics(random_selfies_smiles, train_smiles)
 all_metrics["Random SELFIES"] = m_random
-print(f"    Validity={m_random.validity:.1%} Unique={m_random.uniqueness:.1%} "
-      f"Novel={m_random.novelty:.1%} IntDiv={m_random.int_div_1:.3f}")
+print(
+    f"    Validity={m_random.validity:.1%} Unique={m_random.uniqueness:.1%} "
+    f"Novel={m_random.novelty:.1%} IntDiv={m_random.int_div_1:.3f}"
+)
 
 # --- Baseline 2: Training set sampling (memorisation upper bound) ---
 print("  Baseline 2: Training set resampling (memorisation)...")
 resample_smiles = [rng.choice(train_smiles) for _ in range(N_GEN)]
 m_resample = compute_moses_metrics(resample_smiles, train_smiles)
 all_metrics["Train Resample"] = m_resample
-print(f"    Validity={m_resample.validity:.1%} Unique={m_resample.uniqueness:.1%} "
-      f"Novel={m_resample.novelty:.1%} IntDiv={m_resample.int_div_1:.3f}")
+print(
+    f"    Validity={m_resample.validity:.1%} Unique={m_resample.uniqueness:.1%} "
+    f"Novel={m_resample.novelty:.1%} IntDiv={m_resample.int_div_1:.3f}"
+)
 
 # --- Baseline 3: SMILES character-level random walk ---
 print("  Baseline 3: SMILES random walk...")
@@ -141,8 +147,10 @@ for _ in range(N_GEN):
     random_walk_smiles.append(Chem.MolToSmiles(mol) if mol else None)
 m_walk = compute_moses_metrics(random_walk_smiles, train_smiles)
 all_metrics["SMILES Random Walk"] = m_walk
-print(f"    Validity={m_walk.validity:.1%} Unique={m_walk.uniqueness:.1%} "
-      f"Novel={m_walk.novelty:.1%} IntDiv={m_walk.int_div_1:.3f}")
+print(
+    f"    Validity={m_walk.validity:.1%} Unique={m_walk.uniqueness:.1%} "
+    f"Novel={m_walk.novelty:.1%} IntDiv={m_walk.int_div_1:.3f}"
+)
 
 # --- SELFIES Generator (ours) ---
 print("  SELFIES Generator (ours) — training...")
@@ -150,16 +158,25 @@ from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
 
 t0 = time.perf_counter()
 gen_config = SELFIESGenConfig(
-    cond_dim=props.shape[1], embed_dim=128, n_heads=4, n_layers=3,
-    max_len=80, dropout=0.1, learning_rate=3e-4, seed=42,
+    cond_dim=props.shape[1],
+    embed_dim=128,
+    n_heads=4,
+    n_layers=3,
+    max_len=80,
+    dropout=0.1,
+    learning_rate=3e-4,
+    seed=42,
 )
 generator = SELFIESGenerator(gen_config)
-train_result = generator.train(train_smiles, props[splits["train_idx"]],
-                               epochs=60, batch_size=64, patience=15, verbose=True)
+train_result = generator.train(
+    train_smiles, props[splits["train_idx"]], epochs=60, batch_size=64, patience=15, verbose=True
+)
 train_time = time.perf_counter() - t0
 
-print(f"  Training: {train_result.epochs} epochs, loss={train_result.final_loss:.4f}, "
-      f"time={train_time:.1f}s, vocab={train_result.vocab_size}")
+print(
+    f"  Training: {train_result.epochs} epochs, loss={train_result.final_loss:.4f}, "
+    f"time={train_time:.1f}s, vocab={train_result.vocab_size}"
+)
 
 # Generate
 print("  Generating molecules...")
@@ -169,26 +186,40 @@ gen_smiles = [g.smiles for g in generated[:N_GEN]]
 
 m_ours = compute_moses_metrics(gen_smiles, train_smiles)
 all_metrics["SELFIES Gen (ours)"] = m_ours
-print(f"    Validity={m_ours.validity:.1%} Unique={m_ours.uniqueness:.1%} "
-      f"Novel={m_ours.novelty:.1%} IntDiv={m_ours.int_div_1:.3f}")
+print(
+    f"    Validity={m_ours.validity:.1%} Unique={m_ours.uniqueness:.1%} "
+    f"Novel={m_ours.novelty:.1%} IntDiv={m_ours.int_div_1:.3f}"
+)
 
 # Also run old fingerprint flow matcher for comparison
 print("\n  Old Flow Matcher (fingerprint, for comparison)...")
-from chemvision.generation._experimental.flow_matcher import ConditionalFlowMatcher, FlowMatcherConfig
+from chemvision.generation._experimental.flow_matcher import (
+    ConditionalFlowMatcher,
+    FlowMatcherConfig,
+)
 
-cfm = ConditionalFlowMatcher(FlowMatcherConfig(
-    fp_dim=fps.shape[1], cond_dim=props.shape[1],
-    hidden_dim=128, n_layers=2, seed=42,
-))
+cfm = ConditionalFlowMatcher(
+    FlowMatcherConfig(
+        fp_dim=fps.shape[1],
+        cond_dim=props.shape[1],
+        hidden_dim=128,
+        n_layers=2,
+        seed=42,
+    )
+)
 cfm.train(fps[splits["train_idx"]], props[splits["train_idx"]], epochs=50, batch_size=32)
 flow_gen = cfm.sample(target_props[:N_GEN], n_steps=20)
 # Fingerprints cannot be decoded to SMILES — report as N/A
 m_flow = MOSESMetrics(
-    n_generated=len(flow_gen), n_valid=0, validity=0.0,
-    uniqueness=0.0, novelty=0.0, int_div_1=0.0,
+    n_generated=len(flow_gen),
+    n_valid=0,
+    validity=0.0,
+    uniqueness=0.0,
+    novelty=0.0,
+    int_div_1=0.0,
 )
 all_metrics["Flow Matcher (FP)"] = m_flow
-print(f"    Validity=N/A (fingerprints cannot be decoded to molecules)")
+print("    Validity=N/A (fingerprints cannot be decoded to molecules)")
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -200,7 +231,13 @@ print("PHASE 3: GENERATING PUBLICATION FIGURES")
 print("=" * 70)
 
 # --- Figure 1: MOSES metrics comparison ---
-methods = ["Random\nSELFIES", "SMILES\nRandom Walk", "Train\nResample", "Flow Matcher\n(FP, broken)", "SELFIES Gen\n(ours)"]
+methods = [
+    "Random\nSELFIES",
+    "SMILES\nRandom Walk",
+    "Train\nResample",
+    "Flow Matcher\n(FP, broken)",
+    "SELFIES Gen\n(ours)",
+]
 metrics_list = [
     all_metrics["Random SELFIES"],
     all_metrics["SMILES Random Walk"],
@@ -228,8 +265,13 @@ for ax, (key, label) in zip(axes, metric_keys):
     ax.grid(True, alpha=0.3, axis="y")
     for bar, v in zip(bars, vals):
         label_text = f"{v:.0%}" if key != "fcd_proxy" else f"{v:.1f}"
-        ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.02,
-                label_text, ha="center", fontsize=8)
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.02,
+            label_text,
+            ha="center",
+            fontsize=8,
+        )
     ax.tick_params(axis="x", labelsize=7)
 
 plt.suptitle("MOSES Benchmark: Molecular Generation Quality", fontsize=14, fontweight="bold")
@@ -242,7 +284,10 @@ fig, ax = plt.subplots(figsize=(8, 4))
 ax.plot(train_result.loss_history, color="#2ca02c", linewidth=2)
 ax.set_xlabel("Epoch", fontsize=12)
 ax.set_ylabel("Cross-Entropy Loss", fontsize=12)
-ax.set_title(f"SELFIES Generator Training ({train_result.epochs} epochs, vocab={train_result.vocab_size})", fontsize=13)
+ax.set_title(
+    f"SELFIES Generator Training ({train_result.epochs} epochs, vocab={train_result.vocab_size})",
+    fontsize=13,
+)
 ax.grid(True, alpha=0.3)
 save_fig("05_selfies_loss_curve")
 print("  Saved 05_selfies_loss_curve.png")
@@ -254,16 +299,23 @@ if valid_gen:
     gen_logp = [Descriptors.MolLogP(Chem.MolFromSmiles(s)) for s in valid_gen]
     gen_qed = [QED_mod.qed(Chem.MolFromSmiles(s)) for s in valid_gen]
 
-    train_mw = [Descriptors.MolWt(Chem.MolFromSmiles(s)) for s in train_smiles if Chem.MolFromSmiles(s)]
-    train_logp = [Descriptors.MolLogP(Chem.MolFromSmiles(s)) for s in train_smiles if Chem.MolFromSmiles(s)]
+    train_mw = [
+        Descriptors.MolWt(Chem.MolFromSmiles(s)) for s in train_smiles if Chem.MolFromSmiles(s)
+    ]
+    train_logp = [
+        Descriptors.MolLogP(Chem.MolFromSmiles(s)) for s in train_smiles if Chem.MolFromSmiles(s)
+    ]
     train_qed = [QED_mod.qed(Chem.MolFromSmiles(s)) for s in train_smiles if Chem.MolFromSmiles(s)]
 
     fig, axes = plt.subplots(1, 3, figsize=(15, 4))
-    for ax, (train_vals, gen_vals, label) in zip(axes, [
-        (train_mw, gen_mw, "Molecular Weight"),
-        (train_logp, gen_logp, "LogP"),
-        (train_qed, gen_qed, "QED"),
-    ]):
+    for ax, (train_vals, gen_vals, label) in zip(
+        axes,
+        [
+            (train_mw, gen_mw, "Molecular Weight"),
+            (train_logp, gen_logp, "LogP"),
+            (train_qed, gen_qed, "QED"),
+        ],
+    ):
         ax.hist(train_vals, bins=30, alpha=0.5, color="steelblue", label="Training", density=True)
         ax.hist(gen_vals, bins=30, alpha=0.5, color="#2ca02c", label="Generated", density=True)
         ax.set_xlabel(label, fontsize=11)
@@ -283,7 +335,7 @@ for i, g in enumerate(valid_examples):
     mol = Chem.MolFromSmiles(g.smiles)
     mw = Descriptors.MolWt(mol) if mol else 0
     qed = QED_mod.qed(mol) if mol else 0
-    print(f"    {i+1}. {g.smiles[:50]:50s} MW={mw:.0f} QED={qed:.3f}")
+    print(f"    {i + 1}. {g.smiles[:50]:50s} MW={mw:.0f} QED={qed:.3f}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -294,24 +346,39 @@ print("\n" + "=" * 70)
 print("PUBLICATION-READY RESULTS TABLE")
 print("=" * 70)
 print()
-print(f"{'Method':<22s} {'Valid':>7s} {'Unique':>7s} {'Novel':>7s} {'IntDiv1':>8s} {'FCD':>7s} {'MW':>8s} {'QED':>6s}")
+print(
+    f"{'Method':<22s} {'Valid':>7s} {'Unique':>7s} {'Novel':>7s} {'IntDiv1':>8s} {'FCD':>7s} {'MW':>8s} {'QED':>6s}"
+)
 print("-" * 78)
 for name, m in all_metrics.items():
     fcd_str = f"{m.fcd_proxy:.1f}" if m.fcd_proxy > 0 else "N/A"
     mw_str = f"{m.mw_mean:.0f}" if m.mw_mean > 0 else "N/A"
     qed_str = f"{m.qed_mean:.3f}" if m.qed_mean > 0 else "N/A"
-    print(f"{name:<22s} {m.validity:>6.1%} {m.uniqueness:>6.1%} {m.novelty:>6.1%} "
-          f"{m.int_div_1:>7.4f} {fcd_str:>7s} {mw_str:>8s} {qed_str:>6s}")
+    print(
+        f"{name:<22s} {m.validity:>6.1%} {m.uniqueness:>6.1%} {m.novelty:>6.1%} "
+        f"{m.int_div_1:>7.4f} {fcd_str:>7s} {mw_str:>8s} {qed_str:>6s}"
+    )
 
 # Save results
-results_dict = {name: {"validity": m.validity, "uniqueness": m.uniqueness,
-                        "novelty": m.novelty, "int_div_1": m.int_div_1,
-                        "fcd_proxy": m.fcd_proxy, "mw_mean": m.mw_mean,
-                        "qed_mean": m.qed_mean}
-                for name, m in all_metrics.items()}
-results_dict["training"] = {"epochs": train_result.epochs, "loss": train_result.final_loss,
-                            "vocab_size": train_result.vocab_size, "time_s": train_time,
-                            "dataset_size": stats.n_total}
+results_dict = {
+    name: {
+        "validity": m.validity,
+        "uniqueness": m.uniqueness,
+        "novelty": m.novelty,
+        "int_div_1": m.int_div_1,
+        "fcd_proxy": m.fcd_proxy,
+        "mw_mean": m.mw_mean,
+        "qed_mean": m.qed_mean,
+    }
+    for name, m in all_metrics.items()
+}
+results_dict["training"] = {
+    "epochs": train_result.epochs,
+    "loss": train_result.final_loss,
+    "vocab_size": train_result.vocab_size,
+    "time_s": train_time,
+    "dataset_size": stats.n_total,
+}
 
 with open(OUT / "scientific_results.json", "w") as f:
     json.dump(results_dict, f, indent=2, default=str)

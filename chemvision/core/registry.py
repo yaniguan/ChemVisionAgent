@@ -12,13 +12,10 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
-import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-
-import numpy as np
 
 
 # ---------------------------------------------------------------------------
@@ -34,7 +31,7 @@ class ExperimentRun:
     experiment_name: str = ""
     started_at: str = ""
     finished_at: str = ""
-    status: str = "running"                # running | completed | failed
+    status: str = "running"  # running | completed | failed
     hyperparams: dict[str, Any] = field(default_factory=dict)
     metrics: dict[str, float] = field(default_factory=dict)
     artifacts: list[str] = field(default_factory=list)
@@ -81,7 +78,7 @@ class ExperimentTracker:
         run = ExperimentRun(
             run_id=run_id,
             experiment_name=experiment_name,
-            started_at=now,
+            started_at=now.isoformat(),
             hyperparams=hyperparams or {},
             tags=tags or [],
             notes=notes,
@@ -171,7 +168,7 @@ class ModelVersion:
     config: dict[str, Any] = field(default_factory=dict)
     metrics: dict[str, float] = field(default_factory=dict)
     sha256: str = ""
-    run_id: str = ""                       # link to experiment tracker
+    run_id: str = ""  # link to experiment tracker
 
 
 class ModelRegistry:

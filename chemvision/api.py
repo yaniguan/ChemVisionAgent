@@ -10,8 +10,8 @@ GET  /health    — liveness check
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -19,6 +19,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from chemvision import __version__
 from chemvision.agent.agent import ChemVisionAgent
 from chemvision.agent.config import AgentConfig
 from chemvision.agent.report import AnalysisReport
@@ -54,7 +55,7 @@ _STATE = _AppState()
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):  # noqa: ARG001
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: ARG001
     """Initialise the agent once at startup; clean up on shutdown."""
     cfg = AgentConfig()  # reads ANTHROPIC_API_KEY from env
     _STATE.agent = ChemVisionAgent(cfg)
@@ -64,8 +65,8 @@ async def lifespan(app: FastAPI):  # noqa: ARG001
 
 app = FastAPI(
     title="ChemVision Agent API",
-    description="Multimodal scientific image reasoning platform.",
-    version="0.2.0",
+    description="Physics- and cheminformatics-grounded scientific figure reasoning workbench.",
+    version=__version__,
     lifespan=lifespan,
 )
 
@@ -130,7 +131,7 @@ class AuditResponse(BaseModel):
 @app.get("/health")
 async def health() -> dict[str, str]:
     """Liveness check endpoint."""
-    return {"status": "ok", "version": "0.2.0"}
+    return {"status": "ok", "version": __version__}
 
 
 @app.post("/analyze", response_model=AnalyzeResponse)
@@ -153,7 +154,10 @@ async def analyze(body: AnalyzeRequest) -> AnalyzeResponse:
         if p.suffix.lower() not in _ALLOWED_EXTENSIONS:
             raise HTTPException(status_code=422, detail=f"Unsupported image format: {p.suffix}")
         if p.stat().st_size > _MAX_IMAGE_BYTES:
-            raise HTTPException(status_code=422, detail=f"Image too large (>{_MAX_IMAGE_BYTES // 1024 // 1024} MB): {p_str}")
+            raise HTTPException(
+                status_code=422,
+                detail=f"Image too large (>{_MAX_IMAGE_BYTES // 1024 // 1024} MB): {p_str}",
+            )
 
     try:
         report: AnalysisReport = agent.run(
@@ -165,7 +169,9 @@ async def analyze(body: AnalyzeRequest) -> AnalyzeResponse:
         raise HTTPException(status_code=422, detail=f"Analysis failed: {exc}") from exc
     except Exception as exc:
         logger.exception("Agent failed with unexpected error")
-        raise HTTPException(status_code=500, detail=f"Internal error: {type(exc).__name__}") from exc
+        raise HTTPException(
+            status_code=500, detail=f"Internal error: {type(exc).__name__}"
+        ) from exc
 
     # Store as latest audit report (thread-safe)
     await _STATE.set_audit(report.to_dict())

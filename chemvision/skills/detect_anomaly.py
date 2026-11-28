@@ -7,7 +7,7 @@ from typing import Any, Literal, get_args
 from PIL.Image import Image
 
 from chemvision.skills._parse import extract_json, to_float, to_list, to_str
-from chemvision.skills.base import BaseSkill, SkillResult
+from chemvision.skills.base import BaseSkill
 from chemvision.skills.outputs import Anomaly, AnomalyReport
 
 _PROMPT_TEMPLATE = """\
@@ -41,9 +41,7 @@ Respond with only the JSON object, no other text.\
 """
 
 _ANOMALY_SEVERITIES: frozenset[str] = frozenset(get_args(Literal["low", "medium", "high"]))
-_REPORT_SEVERITIES: frozenset[str] = frozenset(
-    get_args(Literal["none", "low", "medium", "high"])
-)
+_REPORT_SEVERITIES: frozenset[str] = frozenset(get_args(Literal["none", "low", "medium", "high"]))
 
 
 class DetectAnomalySkill(BaseSkill):
@@ -105,9 +103,7 @@ class DetectAnomalySkill(BaseSkill):
         raw_report_sev = to_str(data.get("severity"), "none").lower()
         report_sev = raw_report_sev if raw_report_sev in _REPORT_SEVERITIES else "none"
 
-        recommendations = [
-            to_str(r) for r in to_list(data.get("recommendations")) if r is not None
-        ]
+        recommendations = [to_str(r) for r in to_list(data.get("recommendations")) if r is not None]
 
         return AnomalyReport(
             skill_name=self.name,

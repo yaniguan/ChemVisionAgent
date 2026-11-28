@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-import pytest
 
 from chemvision.audit.degradation import DegradationResult, ReliabilityEnvelope
 from chemvision.audit.matrix import CapabilityMatrix, MatrixConfig

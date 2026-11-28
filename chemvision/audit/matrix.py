@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -138,9 +138,7 @@ class CapabilityMatrix:
         from PIL import Image as PILImage
 
         for record in dataset:
-            task_type = str(
-                record.metadata.get("task_type", self.config.unknown_task_type)
-            )
+            task_type = str(record.metadata.get("task_type", self.config.unknown_task_type))
             difficulty = record.difficulty or self.config.unknown_difficulty
 
             # Clamp to known values
@@ -166,16 +164,12 @@ class CapabilityMatrix:
 
     def to_array(self) -> list[list[float]]:
         """Return accuracy values as ``[task_types × difficulties]`` float list."""
-        return [
-            [self._cells[(t, d)].accuracy for d in self.DIFFICULTIES]
-            for t in self.TASK_TYPES
-        ]
+        return [[self._cells[(t, d)].accuracy for d in self.DIFFICULTIES] for t in self.TASK_TYPES]
 
     def to_dict(self) -> dict[str, Any]:
         """Serialise the matrix as a nested dict for JSON export."""
         return {
-            t: {d: self._cells[(t, d)].accuracy for d in self.DIFFICULTIES}
-            for t in self.TASK_TYPES
+            t: {d: self._cells[(t, d)].accuracy for d in self.DIFFICULTIES} for t in self.TASK_TYPES
         }
 
     def export_heatmap(self, output_dir: Path | None = None) -> Path:
@@ -195,6 +189,7 @@ class CapabilityMatrix:
         """
         try:
             import matplotlib
+
             matplotlib.use("Agg")
             import matplotlib.pyplot as plt
             import numpy as np
@@ -215,11 +210,11 @@ class CapabilityMatrix:
         display = np.where(mask, 0.0, data)
 
         fig, ax = plt.subplots(figsize=(6, 7))
-        cmap = plt.cm.RdYlGn  # type: ignore[attr-defined]
+        cmap = plt.cm.RdYlGn
         im = ax.imshow(display, cmap=cmap, vmin=0.0, vmax=1.0, aspect="auto")
 
         # Overlay grey for NaN cells
-        grey_cmap = matplotlib.colors.ListedColormap(["lightgrey"])  # type: ignore[attr-defined]
+        grey_cmap = matplotlib.colors.ListedColormap(["lightgrey"])
         ax.imshow(
             mask.astype(float),
             cmap=grey_cmap,
@@ -233,9 +228,7 @@ class CapabilityMatrix:
         ax.set_xticks(range(len(self.DIFFICULTIES)))
         ax.set_xticklabels(self.DIFFICULTIES, fontsize=10)
         ax.set_yticks(range(len(self.TASK_TYPES)))
-        ax.set_yticklabels(
-            [t.replace("_", "\n") for t in self.TASK_TYPES], fontsize=8
-        )
+        ax.set_yticklabels([t.replace("_", "\n") for t in self.TASK_TYPES], fontsize=8)
         ax.set_xlabel("Difficulty", fontsize=11)
         ax.set_ylabel("Task Type", fontsize=11)
         ax.set_title("VLM Capability Matrix", fontsize=13, fontweight="bold")

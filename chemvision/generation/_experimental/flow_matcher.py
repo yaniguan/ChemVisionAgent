@@ -12,18 +12,18 @@ To re-enter the benchmark pipeline, this needs:
 
 from __future__ import annotations
 
-import math
 import logging
-
-logger = logging.getLogger(__name__)
 from dataclasses import dataclass, field
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 try:
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
+
     _HAS_TORCH = True
 except ImportError:
     _HAS_TORCH = False
@@ -33,11 +33,11 @@ except ImportError:
 class FlowMatcherConfig:
     """Configuration for the Conditional Flow Matcher."""
 
-    fp_dim: int = 2048              # fingerprint dimension
-    cond_dim: int = 8               # conditioning vector dimension (properties)
-    hidden_dim: int = 512           # network hidden size
-    n_layers: int = 3               # number of residual blocks
-    sigma_min: float = 1e-4         # minimum noise scale
+    fp_dim: int = 2048  # fingerprint dimension
+    cond_dim: int = 8  # conditioning vector dimension (properties)
+    hidden_dim: int = 512  # network hidden size
+    n_layers: int = 3  # number of residual blocks
+    sigma_min: float = 1e-4  # minimum noise scale
     learning_rate: float = 5e-4
     seed: int = 42
 
@@ -56,10 +56,10 @@ class FlowMatcherTrainResult:
 class GeneratedMolecule:
     """One generated fingerprint with its conditioning."""
 
-    fingerprint: np.ndarray         # (fp_dim,) continuous
+    fingerprint: np.ndarray  # (fp_dim,) continuous
     binary_fingerprint: np.ndarray  # (fp_dim,) thresholded to {0, 1}
-    condition: np.ndarray           # (cond_dim,) target properties used
-    log_likelihood: float = 0.0     # approximate from ODE trace
+    condition: np.ndarray  # (cond_dim,) target properties used
+    log_likelihood: float = 0.0  # approximate from ODE trace
 
 
 if _HAS_TORCH:
@@ -93,10 +93,9 @@ if _HAS_TORCH:
         def __init__(self, config: FlowMatcherConfig) -> None:
             super().__init__()
             self.input_proj = nn.Linear(config.fp_dim, config.hidden_dim)
-            self.blocks = nn.ModuleList([
-                _ResBlock(config.hidden_dim, config.cond_dim)
-                for _ in range(config.n_layers)
-            ])
+            self.blocks = nn.ModuleList(
+                [_ResBlock(config.hidden_dim, config.cond_dim) for _ in range(config.n_layers)]
+            )
             self.output_proj = nn.Linear(config.hidden_dim, config.fp_dim)
 
         def forward(self, x: torch.Tensor, t: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
@@ -130,9 +129,7 @@ if _HAS_TORCH:
             torch.manual_seed(self.config.seed)
             np.random.seed(self.config.seed)
             self.net = _VectorFieldNet(self.config)
-            self.optimizer = torch.optim.AdamW(
-                self.net.parameters(), lr=self.config.learning_rate
-            )
+            self.optimizer = torch.optim.AdamW(self.net.parameters(), lr=self.config.learning_rate)
             self._fp_mean: np.ndarray | None = None
             self._fp_std: np.ndarray | None = None
             self._cond_mean: np.ndarray | None = None
@@ -175,7 +172,7 @@ if _HAS_TORCH:
                 n_batches = 0
 
                 for i in range(0, len(x1), batch_size):
-                    idx = perm[i:i + batch_size]
+                    idx = perm[i : i + batch_size]
                     if len(idx) < 4:
                         continue
                     x1_batch = x1[idx]
@@ -224,7 +221,9 @@ if _HAS_TORCH:
 
             result.epochs = len(result.loss_history)
             result.final_loss = result.loss_history[-1] if result.loss_history else float("inf")
-            result.converged = len(result.loss_history) > 5 and result.final_loss < result.loss_history[0] * 0.8
+            result.converged = (
+                len(result.loss_history) > 5 and result.final_loss < result.loss_history[0] * 0.8
+            )
 
             return result
 
@@ -269,14 +268,17 @@ if _HAS_TORCH:
             for i in range(Q):
                 fp_cont = x_np[i]
                 fp_bin = (fp_cont > threshold).astype(np.float32)
-                results.append(GeneratedMolecule(
-                    fingerprint=fp_cont,
-                    binary_fingerprint=fp_bin,
-                    condition=target_conditions[i],
-                ))
+                results.append(
+                    GeneratedMolecule(
+                        fingerprint=fp_cont,
+                        binary_fingerprint=fp_bin,
+                        condition=target_conditions[i],
+                    )
+                )
             return results
 
 else:
+
     class ConditionalFlowMatcher:  # type: ignore[no-redef]
         def __init__(self, config: FlowMatcherConfig | None = None) -> None:
             raise ImportError("ConditionalFlowMatcher requires PyTorch")

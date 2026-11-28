@@ -731,6 +731,7 @@ _PLANNER_TO_REGISTRY = {
     "extract_reaction":   "extract_reaction",
     "analyze_microscopy": "analyze_microscopy",
     "identify_molecule":  "molecular_structure",
+    "predict_properties": "property_prediction",
 }
 ```
 
@@ -943,7 +944,8 @@ SkillResult (base)
 | Claude Opus 4 | Cloud API | ~200B+ | 5 MB / 8192 px | N/A | Complex multi-step reasoning |
 | Claude Haiku 4.5 | Cloud API | ~34B | 5 MB / 8192 px | N/A | Fast, cheaper, lower quality |
 | LLaVA-1.6-7B | Local GPU | 7.6B | 672×672 | bfloat16 | Offline / air-gapped environments |
-| InternVL2-8B | Local GPU | 8B | 448×448 | bfloat16 | Better Chinese-language support |
+| InternVL2-8B | Local GPU | 8B | 448×448 | bfloat16 | Strong OCR and multilingual figure reading |
+| Qwen2-VL-7B | Local GPU | 7.6B | Dynamic resolution | bfloat16 | High-resolution scientific charts and diagrams |
 
 ### Molecular Models
 
@@ -993,7 +995,7 @@ ANTHROPIC_API_KEY=sk-... chemvision serve --port 8000 --reload
 |---|---|---|---|
 | POST | `/analyze` | `{"question": str, "image_paths": [str]}` | `{"final_answer": str, "tool_calls": [...], "low_confidence_flag": bool, ...}` |
 | GET | `/audit` | — | `{"available": bool, "report": dict \| null}` |
-| GET | `/health` | — | `{"status": "ok", "version": "0.2.0"}` |
+| GET | `/health` | — | `{"status": "ok", "version": "0.3.0"}` |
 
 ### Process Architecture
 

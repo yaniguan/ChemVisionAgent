@@ -181,7 +181,7 @@ def test_checkpoint_save_load(
 def test_evaluation_output_schema(fixture_smiles: list[str]) -> None:
     from dataclasses import fields
 
-    from chemvision.eval.moses_metrics import MOSESMetrics, compute_moses_metrics
+    from chemvision.eval.moses_metrics import compute_moses_metrics
 
     metrics = compute_moses_metrics(fixture_smiles, training_smiles=fixture_smiles)
 
@@ -275,6 +275,5 @@ def test_baselines_generate_valid(fixture_smiles: list[str]) -> None:
     # At least some generated SMILES should be valid molecules
     valid_count = sum(1 for smi in generated if Chem.MolFromSmiles(smi) is not None)
     assert valid_count > 0, (
-        f"FragmentBaseline should produce at least 1 valid molecule out of 10, "
-        f"got {valid_count}"
+        f"FragmentBaseline should produce at least 1 valid molecule out of 10, got {valid_count}"
     )

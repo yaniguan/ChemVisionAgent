@@ -18,7 +18,6 @@ from chemvision.skills.outputs import (
     Anomaly,
     AnomalyReport,
     CaptionValidation,
-    DefectLocation,
     LatticeParams,
     Peak,
     SpectrumData,
@@ -229,6 +228,7 @@ class TestAnalyzeStructureSkill:
 
     def test_extends_skill_result(self) -> None:
         from chemvision.skills.base import SkillResult
+
         model = _mock_model("{}")
         result = self._skill()(_image(), model)
         assert isinstance(result, SkillResult)
@@ -309,13 +309,19 @@ class TestCompareStructuresSkill:
     def test_concat_images_two(self) -> None:
         a, b = _image(60, 40), _image(80, 50)
         result = _concat_images([a, b])
-        assert result.width == 140   # 60 + 80
+        assert result.width == 140  # 60 + 80
         assert result.height == 50  # max(40, 50)
 
     def test_call_parses_comparison(self) -> None:
         payload = {
             "diff_regions": [
-                {"x": 0.1, "y": 0.2, "width": 0.3, "height": 0.15, "description": "grain boundary shift"}
+                {
+                    "x": 0.1,
+                    "y": 0.2,
+                    "width": 0.3,
+                    "height": 0.15,
+                    "description": "grain boundary shift",
+                }
             ],
             "quantitative_changes": [
                 {"metric": "grain_size", "before": 12.0, "after": 18.5, "delta": 6.5, "unit": "nm"}

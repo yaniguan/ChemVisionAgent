@@ -103,9 +103,7 @@ class AnalysisReport(BaseModel):
             Agent-configured threshold; any skill below this flags the report.
         """
         confidences: list[float] = [
-            log.confidence
-            for log in tool_logs
-            if log.confidence is not None
+            log.confidence for log in tool_logs if log.confidence is not None
         ]
 
         min_conf: float | None = min(confidences) if confidences else None

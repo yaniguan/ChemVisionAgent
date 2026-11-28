@@ -27,7 +27,6 @@ References
 from __future__ import annotations
 
 import logging
-import random
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -43,6 +42,7 @@ try:
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
+
     _HAS_TORCH = True
 except ImportError:
     _HAS_TORCH = False
@@ -94,8 +94,8 @@ def selfies_tokens_to_smiles(tokens: list[str]) -> str | None:
         sel_str = "".join(tokens)
         smi = sf.decoder(sel_str)
         if smi and Chem.MolFromSmiles(smi) is not None:
-            return Chem.MolToSmiles(Chem.MolFromSmiles(smi))  # canonical
-        return smi
+            return str(Chem.MolToSmiles(Chem.MolFromSmiles(smi)))  # canonical
+        return str(smi) if smi is not None else None
     except (ValueError, TypeError, DecoderError) as exc:
         logger.warning("SELFIES decoding failed: %s", exc)
         return None
@@ -105,22 +105,23 @@ def selfies_tokens_to_smiles(tokens: list[str]) -> str | None:
 # Model
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class SELFIESGenConfig:
     """Configuration for the SELFIES generator."""
 
-    cond_dim: int = 8              # property conditioning vector dimension
-    embed_dim: int = 128           # token + positional embedding dimension
-    n_heads: int = 4               # transformer attention heads
-    n_layers: int = 3              # transformer decoder layers
-    max_len: int = 80              # max SELFIES sequence length
+    cond_dim: int = 8  # property conditioning vector dimension
+    embed_dim: int = 128  # token + positional embedding dimension
+    n_heads: int = 4  # transformer attention heads
+    n_layers: int = 3  # transformer decoder layers
+    max_len: int = 80  # max SELFIES sequence length
     dropout: float = 0.1
     learning_rate: float = 3e-4
-    temperature: float = 1.0       # sampling temperature
+    temperature: float = 1.0  # sampling temperature
     seed: int = 42
     prop_loss_weight: float = 0.1  # auxiliary property prediction loss weight
-    guidance_scale: float = 1.5    # classifier-free guidance scale (0.0 = disabled)
-    cfg_drop_prob: float = 0.1     # conditioning drop probability for CFG training
+    guidance_scale: float = 1.5  # classifier-free guidance scale (0.0 = disabled)
+    cfg_drop_prob: float = 0.1  # conditioning drop probability for CFG training
 
 
 @dataclass
@@ -176,7 +177,7 @@ if _HAS_TORCH:
             (B, L, H) modulated hidden states
             """
             gamma = self.scale(cond).unsqueeze(1)  # (B, 1, H)
-            beta = self.shift(cond).unsqueeze(1)    # (B, 1, H)
+            beta = self.shift(cond).unsqueeze(1)  # (B, 1, H)
             return gamma * x + beta
 
     class _SELFIESTransformer(nn.Module):
@@ -199,22 +200,23 @@ if _HAS_TORCH:
             self.cond_proj = nn.Linear(config.cond_dim, config.embed_dim)
 
             # Individual transformer decoder layers (for FiLM injection between layers)
-            self.decoder_layers = nn.ModuleList([
-                nn.TransformerDecoderLayer(
-                    d_model=config.embed_dim,
-                    nhead=config.n_heads,
-                    dim_feedforward=config.embed_dim * 4,
-                    dropout=config.dropout,
-                    batch_first=True,
-                )
-                for _ in range(config.n_layers)
-            ])
+            self.decoder_layers = nn.ModuleList(
+                [
+                    nn.TransformerDecoderLayer(
+                        d_model=config.embed_dim,
+                        nhead=config.n_heads,
+                        dim_feedforward=config.embed_dim * 4,
+                        dropout=config.dropout,
+                        batch_first=True,
+                    )
+                    for _ in range(config.n_layers)
+                ]
+            )
 
             # FiLM conditioners — one per decoder layer
-            self.film_layers = nn.ModuleList([
-                FiLMConditioner(config.cond_dim, config.embed_dim)
-                for _ in range(config.n_layers)
-            ])
+            self.film_layers = nn.ModuleList(
+                [FiLMConditioner(config.cond_dim, config.embed_dim) for _ in range(config.n_layers)]
+            )
 
             self.output_head = nn.Linear(config.embed_dim, vocab_size)
             self.dropout = nn.Dropout(config.dropout)
@@ -265,9 +267,7 @@ if _HAS_TORCH:
 
             return self.output_head(h), prop_pred
 
-        def forward_logits_only(
-            self, tokens: torch.Tensor, cond: torch.Tensor
-        ) -> torch.Tensor:
+        def forward_logits_only(self, tokens: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
             """Forward pass returning only logits (used during generation).
 
             Parameters
@@ -357,7 +357,7 @@ if _HAS_TORCH:
                     continue
                 ids = [bos_id] + [self.vocab.get(t, pad_id) for t in tokens] + [eos_id]
                 if len(ids) > self.config.max_len:
-                    ids = ids[:self.config.max_len]
+                    ids = ids[: self.config.max_len]
                 # Pad
                 ids += [pad_id] * (self.config.max_len - len(ids))
                 sequences.append(ids)
@@ -389,15 +389,13 @@ if _HAS_TORCH:
                 n_batches = 0
 
                 for i in range(0, len(tokens_tensor), batch_size):
-                    idx = perm[i:i + batch_size]
+                    idx = perm[i : i + batch_size]
                     toks = tokens_tensor[idx]
                     cond = cond_tensor[idx]
 
                     # Classifier-free guidance: randomly drop conditioning
                     if cfg_drop > 0.0:
-                        drop_mask = (
-                            torch.rand(cond.size(0), 1) < cfg_drop
-                        ).float().to(cond.device)
+                        drop_mask = (torch.rand(cond.size(0), 1) < cfg_drop).float().to(cond.device)
                         cond = cond * (1.0 - drop_mask)
 
                     # Input: all tokens except last; Target: all tokens except first
@@ -433,7 +431,9 @@ if _HAS_TORCH:
                 if verbose and epoch % 10 == 0:
                     logger.info(
                         "Epoch %3d | ce_loss=%.4f | prop_loss=%.4f",
-                        epoch, avg_loss, avg_prop_loss,
+                        epoch,
+                        avg_loss,
+                        avg_prop_loss,
                     )
 
                 if avg_loss < best_loss - 1e-4:
@@ -526,10 +526,7 @@ if _HAS_TORCH:
                         # Classifier-free guidance
                         if use_cfg:
                             uncond_logits = self.model.forward_logits_only(inp, uncond)
-                            next_logits = (
-                                (1.0 + gs) * next_logits
-                                - gs * uncond_logits[0, -1, :]
-                            )
+                            next_logits = (1.0 + gs) * next_logits - gs * uncond_logits[0, -1, :]
 
                         next_logits = next_logits / temp
 
@@ -541,12 +538,16 @@ if _HAS_TORCH:
                         # Nucleus (top-p) sampling
                         if top_p < 1.0:
                             sorted_logits, sorted_idx = torch.sort(next_logits, descending=True)
-                            cumulative_probs = torch.cumsum(F.softmax(sorted_logits, dim=-1), dim=-1)
+                            cumulative_probs = torch.cumsum(
+                                F.softmax(sorted_logits, dim=-1), dim=-1
+                            )
                             # Remove tokens with cumulative prob above threshold
                             mask = cumulative_probs - F.softmax(sorted_logits, dim=-1) >= top_p
                             sorted_logits[mask] = float("-inf")
                             # Scatter back
-                            next_logits = torch.zeros_like(next_logits).scatter(0, sorted_idx, sorted_logits)
+                            next_logits = torch.zeros_like(next_logits).scatter(
+                                0, sorted_idx, sorted_logits
+                            )
 
                         probs = F.softmax(next_logits, dim=-1)
                         next_id = torch.multinomial(probs, 1).item()
@@ -564,16 +565,19 @@ if _HAS_TORCH:
                     selfies_str = "".join(selfies_tokens)
                     smiles = selfies_tokens_to_smiles(selfies_tokens)
 
-                    results.append(GenerationResult(
-                        smiles=smiles,
-                        selfies=selfies_str,
-                        is_valid=smiles is not None and Chem.MolFromSmiles(smiles) is not None,
-                        properties_target=prop_raw.tolist(),
-                    ))
+                    results.append(
+                        GenerationResult(
+                            smiles=smiles,
+                            selfies=selfies_str,
+                            is_valid=smiles is not None and Chem.MolFromSmiles(smiles) is not None,
+                            properties_target=prop_raw.tolist(),
+                        )
+                    )
 
             return results
 
 else:
+
     class SELFIESGenerator:  # type: ignore[no-redef]
         def __init__(self, config: Any = None) -> None:
             raise ImportError("SELFIESGenerator requires PyTorch")

@@ -1,324 +1,238 @@
-# ChemVision Agent
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/chemvision_mark_dark.svg">
+  <img src="assets/chemvision_mark_light.svg" alt="ChemVisionAgent logo" width="88">
+</picture>
 
-A multimodal scientific image reasoning platform built on vision-language models.
+# ChemVisionAgent
 
-## Architecture
+**Turn scientific figures into typed, physics-checked data and valid candidate molecules.**
 
-```
-chemvision/
-  data/      # Dataset construction pipeline (collect → annotate → split)
-  models/    # Vision model wrappers (QwenVL) and LoRA fine-tuning
-  audit/     # Capability auditing framework with per-skill benchmarks
-  skills/    # Composable vision skill modules (spectrum, molecular, microscopy)
-  agent/     # ReAct-based orchestration loop
-  api.py     # FastAPI REST service
-  cli.py     # Typer CLI entry point
-```
+[![CI](https://github.com/yaniguan/ChemVisionAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/yaniguan/ChemVisionAgent/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Typed Skills](https://img.shields.io/badge/typed_skills-9-196e69.svg)](#the-9-composable-skills)
+[![Surfaces](https://img.shields.io/badge/surfaces-SDK_%7C_CLI_%7C_FastAPI_%7C_Streamlit-245c9c.svg)](#quickstart)
 
-## How to run
+</div>
 
-### Setup
+## What it does
 
-```bash
-# Install uv if you don't have it
-curl -LsSf https://astral.sh/uv/install.sh | sh
+Prompting a general vision-language model directly on an XRD diffractogram, SEM micrograph, crystal structure, or reaction scheme produces unstructured prose, uncalibrated confidence scores, and frequent crystallographic or valence hallucinations.
 
-# Create venv and install dependencies
-uv venv --python 3.11
-source .venv/bin/activate
-uv pip install -e ".[dev]"
-```
+**ChemVisionAgent** wraps multimodal perception inside a **four-stage scientific workbench** that connects figure reading to deterministic physical validation and downstream molecular design:
 
-### CLI
+1. **Typed Multimodal Perception (`chemvision.agent`, `chemvision.skills`):** A tool-use ReAct planner dispatches across **9 composable skills** that parse spectroscopy (`XRD`, `Raman`, `XPS`, `IR`/`NMR`), microscopy (`SEM`, `TEM`, `STEM`, `AFM`), crystal lattices, reaction schemes, molecular diagrams, multi-image phase diffs, and figure–caption consistency into validated Pydantic schemas.
+2. **Deterministic Physics & Retrieval Guardrails (`chemvision.physics`, `chemvision.retrieval`):** Extracted lattices, Bragg peaks, and SMILES strings are grounded locally against `spglib` space-group / Wyckoff symmetry rules (`#1–230`), Cu Kα Scherrer crystallite sizing ($D = K\lambda / (\beta \cos\theta)$), PubChem PUG-REST cross-checks, and cosine / HNSW fingerprint retrieval.
+3. **Capability & Reliability Auditing (`chemvision.audit`, `chemvision.eval`):** A `5 × 3` task-by-difficulty `CapabilityMatrix`, a 5-axis binary-search `DegradationTester` (locating critical noise, blur, JPEG, and zoom failure thresholds), and isotonic / Platt `ConfidenceCalibrator` quantify where a vision backend fails and flag low-confidence steps (`low_confidence_flag`).
+4. **Molecular Representation & Inverse Design (`chemvision.models`, `chemvision.generation`):** Extracted or user-supplied scaffolds feed directly into InfoNCE contrastive structure–property retrieval (`CSCA`), `ECFP4` / `GIN` / `SchNet` graph encoders, RDKit + optional `MACE-MP-0` property scoring, multi-objective UCB1 `ParetoMCTS` lead optimization, and a FiLM + classifier-free-guided (`CFG`) `SELFIES` Transformer guaranteeing **100% chemically valid** candidate generation.
 
-```bash
-# Start the API server
-chemvision serve --port 8000
+### Positioning & Execution Boundary
 
-# Run the agent on an image
-chemvision reason path/to/spectrum.png "What solvent was used?"
+| Subsystem | Core Modules | External VLM / API Key? | Hardware | Role in Workbench |
+|---|---|---|---|---|
+| **Figure Perception & ReAct Agent** | `ChemVisionAgent`, `AgentPlanner`, 8 visual skills | **Yes** (`ANTHROPIC_API_KEY` default, or local `LLaVA-1.6` / `InternVL2` / `Qwen2-VL`) | Cloud API (CPU) or local GPU | Multi-step scientific figure extraction into typed Pydantic schemas |
+| **Physics & Database Grounding** | `CrystalSymmetryAnalyzer` (`spglib`), `ScherrerAnalyzer`, `PubChemClient`, `MoleculeVectorStore` | **No** (physics & vector search run offline; PubChem uses public REST) | **CPU (`<10 ms`)** | Rejects unphysical lattices, computes crystallite size, grounds structures |
+| **Audit & Calibration** | `CapabilityMatrix`, `DegradationTester`, `ConfidenceCalibrator` | **No** (perturbations & calibration fit locally) | **CPU** | Maps visual breakdown envelopes & calibrates raw VLM confidence |
+| **Molecular Retrieval & Design** | `CSCAModel`, `GINEncoder`, `SchNetEncoder`, `PropertyPredictor`, `ParetoMCTS`, `SELFIESGenerator` | **No** (`PropertyPredictionSkill` also accepts `smiles=` directly) | **CPU** (optional GPU for `MACE-MP-0` / large training) | Contrastive retrieval, Pareto analogue search, 100%-valid `SELFIES` generation |
 
-# Audit model capabilities
-chemvision audit path/to/image.png --skill spectrum_reading --skill microscopy
-```
+> **Scope within the broader scientific stack:** `ChemVisionAgent` is a **multi-figure agentic orchestration, physical verification, and lead-optimization workbench** spanning spectra, microscopy, crystal lattices, and reaction schemes. For dedicated rotation-equivariant single-molecule 2D-to-stereo-SMILES neural OCSR (`C8` steerable CNN + 3D MACE Boltzmann rescue), use **[`ouroboros-ocsr`](https://github.com/yaniguan/ouroboros-ocsr)**.
 
-### API server
+## Quickstart
+
+Install on Python 3.11+ with `uv` (recommended) or standard `pip` — **no C/C++ or Fortran compiler required on Windows, macOS, or Linux**:
 
 ```bash
-chemvision serve --reload
-# → http://localhost:8000/docs
+git clone https://github.com/yaniguan/ChemVisionAgent.git && cd ChemVisionAgent
+uv sync --extra dev          # or: pip install -e ".[dev]"
 ```
 
-### Tests
+### 1. Offline physics, lead optimization & generation (no API key, CPU only)
+
+Every physics solver, cheminformatics encoder, multi-objective optimizer, and `SELFIES` generator runs locally on CPU without credentials:
+
+```python
+from chemvision.physics.symmetry import CrystalSymmetryAnalyzer
+from chemvision.physics.scherrer import ScherrerAnalyzer
+from chemvision.generation.property_predictor import PropertyPredictor
+from chemvision.generation.pareto_mcts import Objective, ParetoMCTS
+
+# 1) Hard crystallography & XRD physics checks (spglib + Cu Kα Scherrer)
+sym = CrystalSymmetryAnalyzer().analyze(
+    lattice=[[3.615, 0, 0], [0, 3.615, 0], [0, 0, 3.615]],
+    positions=[[0, 0, 0], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]],
+    atomic_numbers=[29, 29, 29, 29],
+)
+grain_nm = ScherrerAnalyzer().mean_grain_size_nm([(25.28, 0.42), (48.05, 0.51)])
+print(sym.summary, f"| Mean TiO2 grain size: {grain_nm:.1f} nm")
+
+# 2) Multi-objective Pareto MCTS analogue search around Aspirin
+pred = PropertyPredictor(use_mace=False)
+mcts = ParetoMCTS([
+    Objective("qed", fn=lambda s: pred.predict(s).qed or 0.0, direction="max"),
+    Objective("sa", fn=lambda s: pred.predict(s).sa_score or 10.0, direction="min"),
+], seed=42)
+front = mcts.search("CC(=O)Oc1ccccc1C(=O)O", n_iterations=60)
+print(f"Rank-0 Pareto front: {len(front)} valid analogues | top SMILES: {front[0].smiles}")
+```
+
+Train the property-conditioned `SELFIES` Transformer or score generated SMILES directly from the CLI:
 
 ```bash
-pytest
+uv run chemvision train --dataset zinc250k --max-molecules 2000 --epochs 20 --output-dir checkpoints/selfies
+uv run chemvision evaluate generated_smiles.txt --training train_smiles.txt --output markdown
 ```
 
+### 2. Multimodal ReAct agent (CLI, Python SDK, FastAPI & Streamlit)
 
- Getting Started                                                                              
-                                                                                               
-  1. Install dependencies                                                                      
-                                                                                               
-  cd ChemVisionAgent                                                                           
-  pip install uv          # if not already installed                                           
-  uv sync                 # installs everything from uv.lock                                   
-  uv add streamlit pandas # for the demo app (not in lock file yet)
-                                                                                               
-  2. Set your API key
+Set `ANTHROPIC_API_KEY` for the default cloud planner/vision backend (or pass a local HuggingFace `ModelConfig` to `LLaVAWrapper` / `QwenVLWrapper` for air-gapped GPU inference):
 
-  export ANTHROPIC_API_KEY=sk-ant-...                                                          
-                                                                                               
-  That's the only required credential. No GPU, no model download — the default backend uses    
-  Claude as the vision model.                                                                  
-                                                                                               
-  ---                                                                                          
-  Three ways to run it                                                                         
-                                                                                               
-  A. Streamlit demo (easiest)                                                                  
+```bash
+export ANTHROPIC_API_KEY="sk-ant-..."
 
-  uv run streamlit run demo/app.py
-  # → http://localhost:8501
-  Upload 1–N images, type a question, watch the reasoning trace live.
+# Generate synthetic Cu Kα TiO2 XRD series (200 °C / 400 °C / 600 °C) if needed
+uv run python scripts/gen_demo_images.py
 
-  B. FastAPI server
+# CLI single- or multi-step ReAct reasoning with live Thought/Action/Observation trace
+uv run chemvision reason demo_images/xrd_200C.png \
+  --question "What crystal phase dominates this XRD pattern, and what are the major peak positions?" \
+  --output markdown --verbose
 
-  uv run uvicorn chemvision.api:app --reload
-  # → http://localhost:8000/docs  (Swagger UI)
+# Interactive 5-workspace Streamlit workbench (Agent, Molecular Lab, Crystal Lab, RAG, Audit)
+uv run streamlit run demo/app.py
 
-  curl -X POST http://localhost:8000/analyze \
-    -H "Content-Type: application/json" \
-    -d '{
-      "question": "What crystal phase dominates this XRD pattern?",
-      "image_paths": ["/path/to/xrd.png"]
-    }'
+# FastAPI REST service (OpenAPI docs at http://localhost:8000/docs)
+uv run chemvision serve --port 8000
+```
 
-  C. Python API (embedding in your own code)
+Embed the agent in Python with confidence gating and custom skills:
 
-  from chemvision.agent import ChemVisionAgent, AgentConfig
+```python
+from chemvision import AgentConfig, ChemVisionAgent
 
-  agent = ChemVisionAgent(AgentConfig(
-      anthropic_api_key="sk-ant-...",
-      confidence_threshold=0.75,   # flag conclusions below this
-      max_steps=10,
-      verbose=True,                # stream Thought/Action/Observation
-  ))
+agent = ChemVisionAgent(AgentConfig(
+    confidence_threshold=0.75,   # sets report.low_confidence_flag if any skill < 0.75
+    max_steps=8,
+    use_extended_thinking=False,
+))
+report = agent.run(
+    question="Compare the TiO2 XRD patterns across 200, 400, and 600 °C and identify the phase transition.",
+    image_paths=["demo_images/xrd_200C.png", "demo_images/xrd_400C.png", "demo_images/xrd_600C.png"],
+)
+print(report.final_answer)
+print("Low-confidence flag:", report.low_confidence_flag, "| Steps:", report.num_steps)
+```
 
-  report = agent.run(
-      question="Identify all anomalies and their severity.",
-      image_paths=["sem_coating.png"],
-  )
+## How it works
 
-  print(report.final_answer)
-  print(report.structured_data)         # parsed JSON fields
-  print(report.low_confidence_flag)     # True if any skill < 0.75
-  for log in report.tool_logs:
-      print(log.skill_name, log.confidence)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture_dark.svg">
+  <img src="assets/architecture_light.svg" alt="ChemVisionAgent four-stage pipeline from scientific figures through ReAct skills and physics guardrails to molecular inverse design" width="100%">
+</picture>
 
+### The 9 Composable Skills
 
+Every skill inherits from [`BaseSkill`](chemvision/skills/base.py), accepts one or more `PIL.Image` inputs plus typed keyword arguments, and returns a validated [`SkillResult`](chemvision/skills/outputs.py) subclass with per-call confidence tracking:
 
-Main features & their entry points
+| # | Planner Tool | Registry Name | Modality | Typed Output Schema | Grounding & Downstream Hook |
+|---:|---|---|---|---|---|
+| 1 | `extract_spectrum` | `extract_spectrum_data` | XRD, Raman, XPS diffractograms & spectra | `SpectrumData` (`Peak[position, intensity, assignment, fwhm]`, `snr`) | Feeds `(2θ, FWHM)` into `ScherrerAnalyzer` ($D = K\lambda / (\beta \cos\theta)$) |
+| 2 | `analyze_structure` | `analyze_structure` | Crystal structure renderings & high-res lattices | `StructureAnalysis` (`LatticeParams`, `symmetry`, `DefectLocation[]`) | Validated by `CrystalSymmetryAnalyzer` (`spglib` space groups `#1–230`) |
+| 3 | `analyze_microscopy` | `analyze_microscopy` | SEM, TEM, STEM, AFM, optical micrographs | `MicroscopyAnalysis` (`ScaleBar`, `MorphologyInfo`, `SizeStatistics`) | Scale-bar pixel calibration (`nm_per_pixel`) + distribution classification |
+| 4 | `identify_molecule` | `molecular_structure` | 2D skeletal, 3D ball-and-stick, hand-drawn diagrams | `MolecularStructureData` (`smiles`, `iupac_name`, `FunctionalGroup[]`, `StereocenterInfo[]`) | Canonicalized & descriptor-checked via RDKit (`MolecularEncoder`) |
+| 5 | `extract_reaction` | `extract_reaction` | Synthesis schemes, conditions tables, retrosyntheses | `ReactionData` (`reaction_type`, `Molecule[role, smiles]`, `ReactionConditions`) | Role-typed reactants/catalysts/products + yield/solvent parsing |
+| 6 | `compare_structures` | `compare_structures` | Temperature/time series (`2..N` images) | `StructureComparison` (`DiffRegion[]`, `QuantitativeChange[]`, `trend`) | Side-by-side composite diffing for phase transitions & sintering |
+| 7 | `validate_caption` | `validate_figure_caption` | Manuscript figure + caption text | `CaptionValidation` (`consistency_score`, `contradictions[]`) | Catches figure–caption mismatches before synthesis or indexing |
+| 8 | `detect_anomaly` | `detect_anomaly` | Coatings, diffraction patterns, micrographs | `AnomalyReport` (`Anomaly[x, y, severity]`, `recommendations[]`) | Normalized `[0, 1]` defect coordinates + severity triage |
+| 9 | `predict_properties` | `property_prediction` | Molecular image **or** explicit `smiles=` string | `PropertyPredictionResult` (`PropertyResult`, `OptimisedCandidate[]`) | Chains `PubChemClient` → `MolecularEncoder` → `PropertyPredictor` → `ParetoMCTS` |
 
-  Vision skills (use standalone or via agent)
+Full stage-by-stage data schemas, REST endpoints, LoRA configuration (`configs/lora_train.yaml`), and latency/memory budgets are documented in **[`docs/PIPELINE.md`](docs/PIPELINE.md)**.
 
-  from chemvision.skills import (
-      AnalyzeStructureSkill,
-      ExtractSpectrumSkill,
-      CompareStructuresSkill,
-      ValidateCaptionSkill,
-      DetectAnomalySkill,
-  )
-  from chemvision.agent.adapter import AnthropicVisionFallback
-  from PIL import Image
+## Measured Results
 
-  model = AnthropicVisionFallback()          # or LLaVAWrapper for local GPU
-  image = Image.open("xrd.png")
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/results_dark.svg">
+  <img src="assets/results_light.svg" alt="Measured ChemVisionAgent benchmark results on ZINC250K molecular generation, CSCA contrastive retrieval, and confidence calibration" width="100%">
+</picture>
 
-  peaks = ExtractSpectrumSkill()(image, model, spectrum_type="XRD")
-  print(peaks.peaks)                         # list[Peak] with two_theta, intensity
+All numbers below are reproducible from committed benchmark scripts (`benchmarks/run_zinc250k.py`, `benchmarks/run_baselines.py`, `benchmarks/run_all.py`) and persisted JSON receipts under [`benchmarks/results/`](benchmarks/results/).
 
-  report = DetectAnomalySkill()(
-      image, model, domain_context="SEM image of TBC coating"
-  )
-  print(report.severity, report.anomalies)
+### 1. Conditioned Molecular Generation on `ZINC250K` (`n_train = 9,600`, `n_gen = 1,000`, `seed = 42`)
 
-  Capability audit
+Trained for 30 epochs (`embed_dim=256`, `4` decoder layers, `vocab_size=71`, conditioned on `6`-dim `[MW, LogP, TPSA, HBD, QED, RotBonds]`) against standard baselines on the identical `ZINC250K` split (`FCD_proxy` denotes $\|\mu_{\text{train}} - \mu_{\text{gen}}\|_2$ over `2048`-bit Morgan ECFP4 vectors; lower is closer to the training distribution):
 
-  python -m chemvision.audit.run \
-    --model claude-sonnet-4-20250514 \
-    --dataset data/benchmark/ \
-    --output reports/
-  # → reports/audit_report.md  with embedded heatmap
+| Method | Validity ↑ | Uniqueness ↑ | Novelty ↑ | IntDiv1 ↑ | `FCD_proxy` ↓ | Mean QED ↑ | Receipt |
+|---|---:|---:|---:|---:|---:|---:|---|
+| *Ceiling (0% novel):* `Train Resample` | `100.0%` | `94.5%` | `0.0%` | `0.879` | `0.177` | `0.738` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| *Baseline:* `SMILES Augmentation` | `100.0%` | `94.1%` | `0.0%` | `0.880` | `0.187` | `0.734` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
+| *Baseline:* `SMILES Random Walk` | `0.0%` | `0.0%` | `0.0%` | `0.000` | — | `0.000` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| *Baseline:* `Random SELFIES` | `100.0%` | `90.8%` | `100.0%` | `0.982` | `2.999` | `0.279` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| *Baseline:* `BRICS Fragment Recombination` | `100.0%` | `97.9%` | `100.0%` | `0.914` | `1.456` | `0.565` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
+| *Baseline:* `CharRNN` (2-layer SMILES LSTM, 15 ep) | `78.5%` | `100.0%` | `100.0%` | `0.863` | `0.567` | `0.746` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
+| **Ours: `SELFIESGenerator` — Nucleus (`p=0.9, T=0.8`)** | **`100.0%`** | **`100.0%`** | **`100.0%`** | **`0.887`** | **`1.072`** | **`0.634`** | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| **Ours: `SELFIESGenerator` — Nucleus + Top-k (`p=0.85, k=30`)** | **`100.0%`** | **`100.0%`** | **`100.0%`** | **`0.886`** | **`1.123`** | **`0.643`** | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| **Ours: `SELFIESGenerator` — Greedy (`T=0.3`)** | **`100.0%`** | `98.5%` | **`100.0%`** | `0.879` | `1.334` | **`0.654`** | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
 
-  from chemvision.audit import CapabilityMatrix, DegradationTester
+- **Ablations (`n = 3,000`, 20 epochs, [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json)):** Scaling `embed_dim` `64 → 128 → 256` monotonically lowers cross-entropy loss (`1.480 → 1.269 → 1.049`); scaling decoder depth `1 → 4` layers improves uniqueness (`98.0% → 100.0%`) and loss (`1.442 → 1.229`); property conditioning lowers validation loss (`1.269` conditioned vs `1.334` unconditioned).
+- **Molecular Graph Encoders (`chemvision/models/gnn.py`, [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json)):** Pure-PyTorch `37`-d atom / `6`-d bond `GINEncoder` (`128`-d, `0.324 s` batch encode) and RBF-distance `SchNetEncoder` (`128`-d, `0.322 s`) run without `torch_geometric` alongside `2048`-bit `Morgan ECFP4` (`0.197 s`).
 
-  matrix = CapabilityMatrix()
-  matrix.run_evaluation(model, dataset)
-  matrix.export_heatmap("heatmap.png")      # 5 tasks × 3 difficulties
+### 2. Contrastive Retrieval (`CSCA`), `ParetoMCTS`, & Confidence Calibration
 
-  tester = DegradationTester()
-  envelope = tester.test_all(model, dataset)
-  envelope.save_json("reliability.json")    # critical noise/blur/JPEG thresholds
+Measured via `python benchmarks/run_all.py` ([`benchmarks/results/benchmark_results.json`](benchmarks/results/benchmark_results.json)):
 
-  Synthetic XRD data generation
+| Benchmark Task | Protocol | Baseline(s) | ChemVisionAgent (`Ours`) |
+|---|---|---|---|
+| **`CSCA` Property → Structure Retrieval** | `200`-molecule paired ECFP4 (`2048`-d) ↔ `8`-d RDKit property split (`92` epochs, symmetric InfoNCE) | Random `R@1=0%, R@5=5%` · PCA `R@1=0%, R@5=10%` · Autoencoder `R@1=5%, R@5=15%` | **`R@1 = 70.0%`**, **`R@5 = 100.0%`**, **`R@10 = 100.0%`** |
+| **Multi-Objective Lead Search (`ParetoMCTS`)** | Aspirin seed (`100` UCB1 iterations over `QED ↑`, `1/MW ↑`, `-|LogP - 2| ↑`; covalent RDKit-sanitized edits) | Random mutation: `8` rank-0 (`HV = 0.00443`) · Single-obj Greedy: `7` rank-0 (`HV = 0.00443`) | **`25` rank-0 Pareto-optimal analogues** in `3.7 s` (**`HV = 0.00491`**, `+11.0%` 2D `QED × 1/MW` hypervolume) |
+| **Confidence Calibration (`ConfidenceCalibrator`)** | Synthetic overconfident stream (`n=300`: `200` fit / `100` test, `Uniform[0.65, 0.99]` vs `55%` accuracy) | Uncalibrated `ECE = 0.316` (`Brier = 0.357`) · Temp. scaling `ECE = 0.085` | **Platt scaling `ECE = 0.032`** (`-89.9%`, `Brier = 0.251`) · Isotonic `ECE = 0.105` |
 
-  from chemvision.data.synthetic_generator import XRDImageGenerator
+## Repository Layout
 
-  gen = XRDImageGenerator(transition_temp=500.0, seed=42)
-  samples = gen.generate_temperature_series(
-      temperatures=[200, 300, 400, 500, 600, 700],
-      output_dir="data/xrd_series/",
-  )
-  for s in samples:
-      print(f"{s.temperature_c}°C — {s.dominant_phase}, D={s.grain_size_nm:.1f} nm")
+```text
+ChemVisionAgent/
+├── chemvision/
+│   ├── agent/          # ReAct orchestrator (ChemVisionAgent), Anthropic tool-use planner, trace & report
+│   ├── skills/         # 9 Pydantic-typed skills + SkillRegistry + custom register_skill() hook
+│   ├── physics/        # CrystalSymmetryAnalyzer (spglib #1–230) & Cu Kα ScherrerAnalyzer
+│   ├── retrieval/      # PubChemClient (PUG-REST) & MoleculeVectorStore (HNSW / cached BLAS / ChromaDB)
+│   ├── audit/          # 5×3 CapabilityMatrix, 5-axis binary-search DegradationTester, Markdown reports
+│   ├── eval/           # MOSES generation metrics, Platt/isotonic ConfidenceCalibrator, LatencyProfiler
+│   ├── models/         # CSCAModel (InfoNCE), GINEncoder, SchNetEncoder, LLaVA / InternVL2 / Qwen2-VL, LoRA
+│   ├── generation/     # FiLM+CFG SELFIESGenerator, UCB1 ParetoMCTS, RDKit/MACE-MP-0 PropertyPredictor
+│   ├── data/           # ZINC250K loader, arXiv/DOI figure scraper, VASP/LAMMPS & TiO2 XRD synthesizers
+│   ├── core/           # ExperimentTracker, SHA-256 ModelRegistry, deterministic seed & structured logs
+│   ├── api.py          # FastAPI service (/analyze, /audit, /health)
+│   └── cli.py          # Typer CLI (serve, reason, audit, train, evaluate, version)
+├── assets/             # Dark/light SVG project mark, architecture diagram & benchmark charts
+├── demo/               # 5-workspace Streamlit workbench (demo/app.py) + sample XRD images (demo_images/)
+├── notebooks/          # 7 end-to-end walkthrough notebooks (01_molecular_lab .. 07_eval_and_quality)
+├── benchmarks/         # Reproducible benchmark harnesses & measured JSON/figure receipts
+├── scripts/            # LoRA fine-tuning (train_lora.py), demo XRD generator, pipeline diagram script
+├── configs/            # PEFT LoRA training configuration (lora_train.yaml)
+├── docs/               # Full stage-by-stage architecture & schema specification (PIPELINE.md)
+└── tests/              # 420+ offline unit & end-to-end tests (pytest, ruff, mypy --strict)
+```
 
-  Register a custom skill
+## Limitations & Status
 
-  from chemvision.skills import register_skill, BaseSkill, SkillResult
-  from PIL import Image
+- **No bundled domain-fine-tuned VLM checkpoint yet.** The 8 image-perception skills prompt Claude (`claude-sonnet-4-20250514`) or off-the-shelf local weights (`LLaVA-1.6`, `InternVL2`, `Qwen2-VL`). PEFT LoRA fine-tuning infrastructure (`chemvision/models/finetuner.py`, `scripts/train_lora.py`, `configs/lora_train.yaml`) is implemented and tested, awaiting a curated literature figure QA release.
+- **Subsampled `ZINC250K` training split in committed receipts.** Committed generation benchmarks train on `9,600` `ZINC250K` molecules (`3.8%` of `249,455`) for fast single-node reproducibility. On this budget, `SELFIESGenerator` guarantees `100.0%` validity (`vs 78.5%` for `CharRNN`) and `100.0%` novelty, while unguided `CharRNN` still matches unconditional training `QED` more closely (`0.746` vs `0.654`, `FCD_proxy` `0.567` vs `1.072`). Multi-seed FiLM + auxiliary property loss + CFG conditioning ablation is provided in [`benchmarks/run_conditioning_ablation.py`](benchmarks/run_conditioning_ablation.py).
+- **Fingerprint-space Fréchet distance.** `chemvision/eval/moses_metrics.py` computes exact Gaussian Fréchet distance (`fcd`) and mean-shift norm (`fcd_proxy`) over `2048`-bit Morgan fingerprints rather than upstream `fcd_torch` ChemNet penultimate activations, keeping evaluation pure-RDKit/SciPy.
+- **Synthetic calibration & XRD demo series.** Committed calibration numbers benchmark Platt/isotonic scaling on a controlled overconfident stream (`n=300`), and `demo_images/` contains synthetic Cu Kα TiO₂ anatase→rutile patterns (`XRDImageGenerator`). Frozen real-figure VLM accuracy tables across literature XRD/SEM corpora are in progress.
+- **Experimental fingerprint Flow Matcher quarantined.** `chemvision/generation/_experimental/flow_matcher.py` trains continuous flow matching in binary fingerprint space, which lacks an invertible decoder back to SMILES (`0%` string validity); use `SELFIESGenerator` for molecular generation.
 
-  class GrainCountSkill(BaseSkill):
-      name = "grain_count"
+## Citation
 
-      def __call__(self, image: Image, model, **kwargs) -> SkillResult:
-          prompt = "Count the number of distinct grains. Return JSON: {count, confidence}"
-          raw = model.generate(image, prompt)
-          data = extract_json(raw) or {}
-          return SkillResult(
-              skill_name=self.name,
-              raw_output=raw,
-              parsed=data,
-              confidence=data.get("confidence"),
-          )
+```bibtex
+@misc{chemvisionagent2026,
+  title  = {ChemVisionAgent: A Physics- and Cheminformatics-Grounded Workbench for Scientific Figure Reasoning and Molecular Design},
+  author = {Guan, Yani},
+  year   = {2026},
+  url    = {https://github.com/yaniguan/ChemVisionAgent},
+  note   = {Version 0.3.0}
+}
+```
 
-  register_skill(GrainCountSkill())
-  # Now any agent with skill_names=["grain_count"] can call it
+## License
 
-  Test suite
-
-  uv run pytest                       # 265 tests, ~2s
-  uv run pytest tests/test_e2e.py -v  # e2e scenario only
-
-
-
-  Improvement roadmap
-
-  Fine-tuning
-
-  What exists: PeftFineTuner + configs/lora_train.yaml + scripts/train_lora.py are already
-  scaffolded. The training loop, collate function, and LoRA config are implemented.
-
-  What to do next:
-
-  1. Build a labeled dataset using LiteratureScraper to pull XRD/SEM figures + captions from
-  arXiv papers, then add ground-truth skill outputs as annotations.
-  2. Run LoRA fine-tuning on LLaVA-1.6:
-  python scripts/train_lora.py configs/lora_train.yaml
-  # Checkpoints → checkpoints/lora-v1/
-  3. Domain-adaptive pretraining: Before LoRA, do continued pretraining on materials science
-  text (MatBERT-style) to improve the base language model's domain vocabulary before vision
-  fine-tuning.
-  4. Task-specific heads: Add a regression head for direct lattice parameter prediction instead
-   of relying on JSON parsing from free text.
-
-  ---
-  RLHF (Reinforcement Learning from Human Feedback)
-
-  The current agent uses confidence scores as a proxy for quality. To do real RLHF:
-
-  Step 1 — Collect preferences. Add a feedback endpoint to the API:
-  # POST /feedback  body: {report_id, preferred_answer, rejected_answer, reason}
-  Store (question, image, chosen_response, rejected_response) triplets.
-
-  Step 2 — Train a reward model. Fine-tune a smaller vision-language model (e.g., LLaVA-7B) on
-  the preference pairs using Bradley-Terry loss. The reward model learns to score (image,
-  question, answer) → scalar quality score.
-
-  Step 3 — PPO/DPO fine-tuning. Use the reward model to optimize the policy model with PPO (via
-   trl library) or the simpler Direct Preference Optimization (DPO), which doesn't need a
-  separate RM:
-  pip install trl
-  # Use trl.DPOTrainer with your preference dataset
-
-  Step 4 — Iterate. The Streamlit demo is the ideal human feedback interface — add thumbs
-  up/down buttons next to each tool call observation and the final answer.
-
-  ---
-  Alignment (safety + accuracy)
-
-  Several alignment problems are specific to scientific AI:
-
-  Hallucination prevention:
-  - The ValidateCaptionSkill already flags image/text inconsistency — extend this into a
-  post-generation verifier that checks whether the final answer is supported by the skill
-  observations.
-  - Add a "citation" step to the ReAct loop: before calling final_answer, force the agent to
-  cite which specific skill observation supports each claim.
-
-  Confidence calibration:
-  - Current confidence scores are self-reported by the vision model (not calibrated). Add a
-  calibration step: compare self-reported confidence against ground-truth accuracy on the audit
-   benchmark, then fit an isotonic regression or Platt scaling transform.
-  - The DegradationTester.reliability_envelope gives you the degradation-robust confidence
-  regions for free.
-
-  Uncertainty quantification:
-  - Run each skill k=5 times with temperature>0, compute ensemble variance as an uncertainty
-  estimate instead of trusting a single self-reported confidence.
-
-  ---
-  Multi-modal alignment
-
-  This is the most research-forward direction and directly relevant to materials science:
-
-  Cross-modal grounding:
-  - The ChainOfVisionReasoning forces LOCALIZE → ANALYZE → CONCLUDE structure. Extend LOCALIZE
-  to output bounding boxes, then verify that the ANALYZE step's claims actually refer to
-  regions inside those boxes. This is visual grounding / region-level alignment.
-
-  Structure-spectrum alignment:
-  - A key materials science task: given an XRD spectrum and a TEM image of the same sample, the
-   agent should align peak assignments in the spectrum to crystal planes visible in the TEM.
-  This is genuinely multi-modal within a single query — add a new skill
-  align_spectrum_to_structure(xrd_image, tem_image).
-
-  Multi-scale alignment:
-  - Samples are often characterized at multiple scales (macro SEM → micro TEM → atomic STEM).
-  Build a MultiScaleAgentConfig that assigns different skills to different scales and then
-  synthesizes across them, similar to how compare_structures works but with a hierarchy.
-
-  Text-structure alignment (ChemDraw / SMILES):
-  - Extend MolecularStructureSkill to output a SMILES string, then validate it against a
-  chemistry toolkit (RDKit) to ensure the extracted structure is chemically valid. This catches
-   hallucinated bonds.
-
-  Physics-constrained decoding:
-  - The biggest alignment gap in materials science AI: generated lattice parameters should
-  satisfy space group symmetry constraints. Add a post-processing step that projects the
-  model's output lattice parameters onto the nearest physically valid point for the predicted
-  space group (using spglib).
-
-  ---
-  Practical priority order
-
-  ┌──────────┬─────────────────────────────────────────────────┬───────────────────────────┐
-  │ Priority │                     Action                      │          Impact           │
-  ├──────────┼─────────────────────────────────────────────────┼───────────────────────────┤
-  │ 1        │ Build a 500-sample labeled dataset with         │ Unlocks everything else   │
-  │          │ LiteratureScraper                               │                           │
-  ├──────────┼─────────────────────────────────────────────────┼───────────────────────────┤
-  │ 2        │ Run LoRA fine-tuning with the existing script   │ +15–25% skill accuracy    │
-  ├──────────┼─────────────────────────────────────────────────┼───────────────────────────┤
-  │ 3        │ Add calibration layer on top of confidence      │ Trustworthy confidence    │
-  │          │ scores                                          │ flags                     │
-  ├──────────┼─────────────────────────────────────────────────┼───────────────────────────┤
-  │ 4        │ Add thumbs up/down in Streamlit → preference    │ Foundation for RLHF       │
-  │          │ dataset                                         │                           │
-  ├──────────┼─────────────────────────────────────────────────┼───────────────────────────┤
-  │ 5        │ DPO fine-tuning on preference pairs             │ Reduces hallucination     │
-  ├──────────┼─────────────────────────────────────────────────┼───────────────────────────┤
-  │ 6        │ Structure-spectrum cross-modal alignment skill  │ Novel research            │
-  │          │                                                 │ contribution              │
-  ├──────────┼─────────────────────────────────────────────────┼───────────────────────────┤
-  │ 7        │ Physics-constrained decoding (spglib)           │ Production-ready for labs │
-  └──────────┴─────────────────────────────────────────────────┴───────────────────────────┘
+MIT. See [LICENSE](LICENSE).

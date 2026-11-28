@@ -10,7 +10,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -362,7 +362,10 @@ class TestChemVisionAgentRun:
         mock_planner.plan.side_effect = planner_responses
         mock_planner.build_initial_message.return_value = [{"role": "user", "content": []}]
         mock_planner.build_tool_result_message.return_value = [
-            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": "obs"}]}
+            {
+                "role": "user",
+                "content": [{"type": "tool_result", "tool_use_id": "x", "content": "obs"}],
+            }
         ]
         mock_planner.assistant_message.return_value = {"role": "assistant", "content": []}
         mock_planner.extract_text.return_value = "I will analyse the structure."
@@ -372,13 +375,15 @@ class TestChemVisionAgentRun:
 
         # Mock vision model
         mock_vision = MagicMock()
-        mock_vision.generate.return_value = json.dumps({
-            "lattice_params": {"a": 3.5, "b": 3.5, "c": 3.5},
-            "symmetry": "cubic",
-            "defect_locations": [],
-            "defect_density": 0.01,
-            "confidence": 0.88,
-        })
+        mock_vision.generate.return_value = json.dumps(
+            {
+                "lattice_params": {"a": 3.5, "b": 3.5, "c": 3.5},
+                "symmetry": "cubic",
+                "defect_locations": [],
+                "defect_density": 0.01,
+                "confidence": 0.88,
+            }
+        )
         agent._vision_model = mock_vision
 
         return agent
@@ -407,12 +412,16 @@ class TestChemVisionAgentRun:
         """Low-confidence skill output should set low_confidence_flag on report."""
         mock_vision = MagicMock()
         # Return low confidence
-        mock_vision.generate.return_value = json.dumps({"anomalies": [], "severity": "none", "confidence": 0.3})
+        mock_vision.generate.return_value = json.dumps(
+            {"anomalies": [], "severity": "none", "confidence": 0.3}
+        )
 
         r1 = MagicMock()
         r1.stop_reason = "tool_use"
         r1.content = []
-        r1._tool_calls = [{"id": "c1", "name": "detect_anomaly", "input": {"domain_context": "SEM"}}]
+        r1._tool_calls = [
+            {"id": "c1", "name": "detect_anomaly", "input": {"domain_context": "SEM"}}
+        ]
 
         r2 = MagicMock()
         r2.stop_reason = "tool_use"
@@ -444,6 +453,7 @@ class TestChemVisionAgentRun:
 
     def test_respects_max_steps(self, dummy_image):
         """Agent must stop after max_steps even without final_answer."""
+
         # All responses keep calling a skill (no final_answer)
         def make_skill_response():
             r = MagicMock()
@@ -459,7 +469,10 @@ class TestChemVisionAgentRun:
         mock_planner.plan.side_effect = [make_skill_response() for _ in range(10)]
         mock_planner.build_initial_message.return_value = [{"role": "user", "content": []}]
         mock_planner.build_tool_result_message.return_value = [
-            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": "obs"}]}
+            {
+                "role": "user",
+                "content": [{"type": "tool_result", "tool_use_id": "x", "content": "obs"}],
+            }
         ]
         mock_planner.assistant_message.return_value = {"role": "assistant", "content": []}
         mock_planner.extract_text.return_value = ""
@@ -471,7 +484,7 @@ class TestChemVisionAgentRun:
         mock_vision.generate.return_value = '{"lattice_params": {}, "confidence": 0.8}'
         agent._vision_model = mock_vision
 
-        report = agent.run(question="?", image_paths=[dummy_image])
+        agent.run(question="?", image_paths=[dummy_image])
         # Should have stopped after max_steps=3 iterations
         assert mock_planner.plan.call_count <= cfg.max_steps
 

@@ -95,9 +95,7 @@ class ReliabilityEnvelope:
             "model_name": self.model_name,
             "threshold": self.threshold,
             "evaluated_at": self.evaluated_at,
-            "degradations": {
-                k: asdict(v) for k, v in self.results.items()
-            },
+            "degradations": {k: asdict(v) for k, v in self.results.items()},
         }
         path.write_text(json.dumps(payload, indent=2))
         return path
@@ -106,9 +104,7 @@ class ReliabilityEnvelope:
     def load_json(cls, path: Path) -> ReliabilityEnvelope:
         """Load a previously saved envelope from *path*."""
         raw = json.loads(Path(path).read_text())
-        results = {
-            k: DegradationResult(**v) for k, v in raw["degradations"].items()
-        }
+        results = {k: DegradationResult(**v) for k, v in raw["degradations"].items()}
         return cls(
             model_name=raw["model_name"],
             threshold=raw["threshold"],
@@ -155,11 +151,11 @@ class DegradationTester:
 
     # (param_name, param_unit, clean_value, max_degradation_value)
     _DEGRADATION_SPECS: dict[str, tuple[str, str, float, float]] = {
-        "gaussian_noise":   ("sigma",        "px intensity", 0.0,  100.0),
-        "jpeg_compression": ("quality",      "JPEG quality", 95.0, 1.0),
-        "occlusion":        ("fraction",     "area fraction", 0.0, 0.9),
-        "downsampling":     ("scale_factor", "relative scale", 1.0, 0.1),
-        "color_shift":      ("magnitude",    "px intensity", 0.0,  100.0),
+        "gaussian_noise": ("sigma", "px intensity", 0.0, 100.0),
+        "jpeg_compression": ("quality", "JPEG quality", 95.0, 1.0),
+        "occlusion": ("fraction", "area fraction", 0.0, 0.9),
+        "downsampling": ("scale_factor", "relative scale", 1.0, 0.1),
+        "color_shift": ("magnitude", "px intensity", 0.0, 100.0),
     }
 
     def __init__(self, config: DegradationConfig | None = None) -> None:
@@ -192,11 +188,11 @@ class DegradationTester:
         results: dict[str, DegradationResult] = {}
 
         apply_fns: dict[str, Callable[[Image, float], Image]] = {
-            "gaussian_noise":   self._apply_gaussian_noise,
+            "gaussian_noise": self._apply_gaussian_noise,
             "jpeg_compression": self._apply_jpeg_compression,
-            "occlusion":        self._apply_occlusion,
-            "downsampling":     self._apply_downsampling,
-            "color_shift":      self._apply_color_shift,
+            "occlusion": self._apply_occlusion,
+            "downsampling": self._apply_downsampling,
+            "color_shift": self._apply_color_shift,
         }
 
         for deg_type, (param_name, param_unit, clean, maxdeg) in self._DEGRADATION_SPECS.items():
@@ -219,8 +215,9 @@ class DegradationTester:
                 n_model_calls=self._model_call_count,
             )
 
+        model_cfg = getattr(model, "config", None)
         envelope = ReliabilityEnvelope(
-            model_name=getattr(model, "config", None) and model.config.model_name_or_path  # type: ignore[union-attr]
+            model_name=(model_cfg.model_name_or_path if model_cfg is not None else None)
             or "unknown",
             threshold=self.config.threshold,
             results=results,
@@ -286,8 +283,9 @@ class DegradationTester:
         scale = max(0.05, min(1.0, scale))
         w, h = image.size
         small_w, small_h = max(1, int(w * scale)), max(1, int(h * scale))
-        small = image.resize((small_w, small_h), PILImage.BICUBIC)
-        return small.resize((w, h), PILImage.BICUBIC)
+        resample = PILImage.Resampling.BICUBIC
+        small = image.resize((small_w, small_h), resample)
+        return small.resize((w, h), resample)
 
     @staticmethod
     def _apply_color_shift(image: Image, magnitude: float) -> Image:
@@ -332,7 +330,7 @@ class DegradationTester:
             param = param_clean + t_mid * (param_degraded - param_clean)
             acc = self._evaluate_accuracy(model, records, apply_fn, param)
             if acc >= self.config.threshold:
-                t_low = t_mid   # can tolerate more degradation
+                t_low = t_mid  # can tolerate more degradation
             else:
                 t_high = t_mid  # too much degradation
 

@@ -128,7 +128,7 @@ class PropertyPredictionSkill(BaseSkill):
         return (
             "Extract the SMILES string for every molecule visible in this image. "
             "Output a valid JSON object with a single key 'smiles' whose value is "
-            "a list of SMILES strings. If no molecule is visible, return {\"smiles\": []}."
+            'a list of SMILES strings. If no molecule is visible, return {"smiles": []}.'
         )
 
     def __call__(self, image: Image, model: Any, **kwargs: Any) -> PropertyPredictionResult:
@@ -173,7 +173,9 @@ class PropertyPredictionSkill(BaseSkill):
         # --- Step 2: PubChem retrieval grounding -----------------------
         pubchem_data = self._get_pubchem().fetch_by_smiles(smiles)
         if pubchem_data:
-            result.pubchem_name = pubchem_data.get("IUPACName") or pubchem_data.get("canonical_smiles")
+            result.pubchem_name = pubchem_data.get("IUPACName") or pubchem_data.get(
+                "canonical_smiles"
+            )
             result.pubchem_formula = pubchem_data.get("MolecularFormula")
             result.pubchem_mw = _safe_float(pubchem_data.get("MolecularWeight"))
             result.pubchem_logp = _safe_float(pubchem_data.get("XLogP"))
@@ -196,9 +198,15 @@ class PropertyPredictionSkill(BaseSkill):
         # --- Step 5: Pareto MCTS optimisation --------------------------
         if run_opt:
             objectives = [
-                Objective("qed",    fn=lambda s: predictor.predict(s).qed or 0.0,    direction="max"),
-                Objective("mw_inv", fn=lambda s: 1.0 / max(predictor.predict(s).mw or 500, 1), direction="max"),
-                Objective("logp",   fn=lambda s: _clamp_logp(predictor.predict(s).logp), direction="max"),
+                Objective("qed", fn=lambda s: predictor.predict(s).qed or 0.0, direction="max"),
+                Objective(
+                    "mw_inv",
+                    fn=lambda s: 1.0 / max(predictor.predict(s).mw or 500, 1),
+                    direction="max",
+                ),
+                Objective(
+                    "logp", fn=lambda s: _clamp_logp(predictor.predict(s).logp), direction="max"
+                ),
             ]
             mcts = ParetoMCTS(objectives, seed=42)
             front = mcts.search(smiles, n_iterations=n_iter)
@@ -224,6 +232,7 @@ class PropertyPredictionSkill(BaseSkill):
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _safe_float(val: Any) -> float | None:
     try:
         return float(val)
@@ -235,4 +244,4 @@ def _clamp_logp(logp: float | None) -> float:
     """Score LogP: penalise values outside the ideal 1–3 window."""
     if logp is None:
         return -1.0
-    return -abs(logp - 2.0)   # peak score at LogP=2
+    return -abs(logp - 2.0)  # peak score at LogP=2

@@ -101,9 +101,11 @@ def _make_reasoning() -> ChainOfVisionReasoning:
 
 def test_parse_localize_valid_json() -> None:
     cov = _make_reasoning()
-    boxes_json = json.dumps([
-        {"region_id": "r1", "x": 10, "y": 20, "width": 50, "height": 30, "label": "peak"},
-    ])
+    boxes_json = json.dumps(
+        [
+            {"region_id": "r1", "x": 10, "y": 20, "width": 50, "height": 30, "label": "peak"},
+        ]
+    )
     result = cov._parse_localize(f"<localize>{boxes_json}</localize>")
     assert len(result.boxes) == 1
     assert result.boxes[0].region_id == "r1"

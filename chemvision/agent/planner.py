@@ -194,6 +194,37 @@ _SKILL_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "predict_properties",
+        "description": (
+            "Run the end-to-end molecular property and lead-optimisation pipeline: "
+            "extract SMILES from a molecular diagram (or accept an explicit SMILES), "
+            "ground against PubChem, compute RDKit physicochemical & QED/SA descriptors, "
+            "retrieve similar molecules, and propose Pareto-optimal analogues via MCTS."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "image_index": {
+                    "type": "integer",
+                    "description": "Zero-based index into the images list (default 0).",
+                },
+                "smiles": {
+                    "type": "string",
+                    "description": "Optional known SMILES string to skip VLM extraction.",
+                },
+                "n_mcts_iterations": {
+                    "type": "integer",
+                    "description": "Number of Pareto MCTS iterations (default 80).",
+                },
+                "run_optimisation": {
+                    "type": "boolean",
+                    "description": "Whether to run Pareto MCTS analogue search (default true).",
+                },
+            },
+            "required": [],
+        },
+    },
+    {
         "name": "final_answer",
         "description": (
             "Emit the final synthesised answer when sufficient information has been gathered. "
@@ -213,9 +244,9 @@ _SKILL_TOOLS: list[dict[str, Any]] = [
 ]
 
 _SYSTEM_PROMPT = """\
-You are ChemVision, an expert AI agent for scientific image analysis.
+You are ChemVision, an expert AI agent for scientific figure analysis and molecular reasoning.
 
-You have access to seven vision skills:
+You have access to nine composable scientific skills:
   • analyze_structure    — crystallographic analysis, lattice params, defects
   • extract_spectrum     — peak extraction from XRD / Raman / XPS spectra
   • compare_structures   — quantitative comparison of multiple structure images
@@ -224,6 +255,7 @@ You have access to seven vision skills:
   • extract_reaction     — reaction type, molecules (SMILES), and conditions from chemistry figures
   • analyze_microscopy   — morphology, particle size distribution, and scale bar (SEM/TEM/AFM/OM)
   • identify_molecule    — SMILES, IUPAC name, functional groups, stereocenters, ring systems from structure diagrams
+  • predict_properties   — PubChem grounding, RDKit/QED/SA properties, similarity search, and Pareto MCTS lead optimisation
 
 Strategy
 --------
@@ -256,7 +288,7 @@ class AgentPlanner:
     def __init__(
         self,
         api_key: str | None = None,
-        planning_model: str = "claude-sonnet-4-6",
+        planning_model: str = "claude-sonnet-4-20250514",
         max_tokens: int = 2048,
         use_extended_thinking: bool = False,
         thinking_budget_tokens: int = 8000,
@@ -395,9 +427,7 @@ class AgentPlanner:
         calls = []
         for block in response.content:
             if block.type == "tool_use":
-                calls.append(
-                    {"id": block.id, "name": block.name, "input": block.input}
-                )
+                calls.append({"id": block.id, "name": block.name, "input": block.input})
         return calls
 
     @staticmethod

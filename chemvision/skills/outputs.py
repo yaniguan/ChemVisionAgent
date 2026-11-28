@@ -255,9 +255,7 @@ class ReactionData(SkillResult):
     )
     molecules: list[Molecule] = Field(default_factory=list)
     conditions: ReactionConditions | None = None
-    arrow_type: str = Field(
-        "", description="E.g. 'single-step', 'retrosynthetic', 'equilibrium'."
-    )
+    arrow_type: str = Field("", description="E.g. 'single-step', 'retrosynthetic', 'equilibrium'.")
 
 
 # ---------------------------------------------------------------------------
@@ -271,7 +269,9 @@ class ParticleMeasurement(SkillResult):
     skill_name: str = "analyze_microscopy"
     raw_output: str = ""
 
-    diameter: float | None = Field(None, description="Diameter or longest axis in calibrated units.")
+    diameter: float | None = Field(
+        None, description="Diameter or longest axis in calibrated units."
+    )
     aspect_ratio: float | None = Field(None, ge=0.0, description="Length / width (1.0 = sphere).")
     shape: str = Field("unknown", description="E.g. 'spherical', 'rod', 'platelet'.")
     location_x: float = Field(0.0, ge=0.0, le=1.0, description="Normalised x centre [0, 1].")
@@ -301,7 +301,9 @@ class ScaleBar(SkillResult):
 
     value: float | None = Field(None, description="Numeric value shown on the scale bar.")
     unit: str = Field("nm", description="Unit of the scale bar value.")
-    pixel_length: int | None = Field(None, ge=0, description="Pixel length of the scale bar segment.")
+    pixel_length: int | None = Field(
+        None, ge=0, description="Pixel length of the scale bar segment."
+    )
     nm_per_pixel: float | None = Field(None, ge=0.0, description="Calibrated nm / pixel ratio.")
 
 
@@ -341,4 +343,6 @@ class MicroscopyAnalysis(SkillResult):
         "unknown",
         description="Detected imaging modality: SEM, TEM, STEM, AFM, OM, or other.",
     )
-    magnification: str | None = Field(None, description="Magnification label if visible, e.g. '50000x'.")
+    magnification: str | None = Field(
+        None, description="Magnification label if visible, e.g. '50000x'."
+    )

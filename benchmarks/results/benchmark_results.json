@@ -2,81 +2,81 @@
   "csca_retrieval": {
     "random": {
       "R@1": 0.0,
-      "R@5": 0.1,
-      "R@10": 0.3
+      "R@5": 0.05,
+      "R@10": 0.35
     },
     "pca": {
       "R@1": 0.0,
-      "R@5": 0.2,
-      "R@10": 0.5
+      "R@5": 0.1,
+      "R@10": 0.4
     },
     "autoencoder": {
-      "R@1": 0.0,
-      "R@5": 0.0,
-      "R@10": 0.45
+      "R@1": 0.05,
+      "R@5": 0.15,
+      "R@10": 0.35
     },
     "csca_ours": {
-      "R@1": 0.75,
+      "R@1": 0.7,
       "R@5": 1.0,
       "R@10": 1.0
     },
-    "csca_epochs": 120,
-    "csca_loss": 0.058290353044867516
+    "csca_epochs": 92,
+    "csca_loss": 0.138699552975595
   },
   "flow_generation": {
     "random": {
       "validity": 1.0,
       "uniqueness": 1.0,
       "novelty": 1.0,
-      "MMD": 1.9652847051620483,
-      "NN_similarity": 0.09968231618404388
+      "MMD": 1.968243956565857,
+      "NN_similarity": 0.09918723255395889
     },
     "gaussian": {
       "validity": 1.0,
       "uniqueness": 1.0,
       "novelty": 1.0,
-      "MMD": 0.7511449456214905,
-      "NN_similarity": 0.45891958475112915
+      "MMD": 0.7028402090072632,
+      "NN_similarity": 0.46925902366638184
     },
     "vae": {
       "validity": 1.0,
-      "uniqueness": 0.6,
+      "uniqueness": 0.4,
       "novelty": 1.0,
-      "MMD": 1.144484043121338,
-      "NN_similarity": 0.6199053525924683
+      "MMD": 1.2387934923171997,
+      "NN_similarity": 0.5682404637336731
     },
     "flow_ours": {
       "validity": 1.0,
       "uniqueness": 1.0,
       "novelty": 1.0,
-      "MMD": 0.7614747285842896,
-      "NN_similarity": 0.5693951845169067
+      "MMD": 0.8530735373497009,
+      "NN_similarity": 0.5726289749145508
     },
     "fm_epochs": 100,
-    "fm_loss": 1.154790496826172
+    "fm_loss": 1.163418674468994
   },
   "pareto_mcts": {
     "random": {
       "front_size": 8,
-      "hypervolume": 0.0
+      "hypervolume": 0.004426098261186078
     },
     "greedy": {
       "front_size": 7,
-      "hypervolume": 0.0
+      "hypervolume": 0.004426098261186078
     },
     "mcts_ours": {
-      "front_size": 21,
-      "hypervolume": 0.0,
-      "time_s": 1.5257357499795035
+      "front_size": 25,
+      "hypervolume": 0.0049111782597587444,
+      "time_s": 3.6820481000468135
     }
   },
   "calibration": {
     "uncalibrated": {
-      "ece": 0.31598445245406304,
+      "ece": 0.3159844524540631,
       "brier": 0.3565997814571643
     },
     "temperature": {
-      "ece": 0.08511594600100432,
+      "ece": 0.08511594600100425,
       "brier": 0.2552888530387888,
       "T": 4.899999999999999
     },

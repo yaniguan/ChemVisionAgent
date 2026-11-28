@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 try:
     import torch
     import torch.nn as nn
-    import torch.nn.functional as F
+
     _HAS_TORCH = True
 except ImportError:
     _HAS_TORCH = False
@@ -61,7 +61,7 @@ def one_hot(value: Any, allowable: list[Any]) -> list[float]:
     return encoding
 
 
-def atom_features(atom) -> list[float]:
+def atom_features(atom: Any) -> list[float]:
     """Rich atom feature vector (37-d)."""
     from rdkit import Chem
 
@@ -73,13 +73,18 @@ def atom_features(atom) -> list[float]:
     # Formal charge one-hot (-2 to +2)
     features.extend(one_hot(atom.GetFormalCharge(), [-2, -1, 0, 1, 2]))
     # Hybridization one-hot
-    features.extend(one_hot(atom.GetHybridization(), [
-        Chem.rdchem.HybridizationType.SP,
-        Chem.rdchem.HybridizationType.SP2,
-        Chem.rdchem.HybridizationType.SP3,
-        Chem.rdchem.HybridizationType.SP3D,
-        Chem.rdchem.HybridizationType.SP3D2,
-    ]))
+    features.extend(
+        one_hot(
+            atom.GetHybridization(),
+            [
+                Chem.rdchem.HybridizationType.SP,
+                Chem.rdchem.HybridizationType.SP2,
+                Chem.rdchem.HybridizationType.SP3,
+                Chem.rdchem.HybridizationType.SP3D,
+                Chem.rdchem.HybridizationType.SP3D2,
+            ],
+        )
+    )
     # Boolean features
     features.append(float(atom.GetIsAromatic()))
     features.append(float(atom.IsInRing()))
@@ -88,7 +93,7 @@ def atom_features(atom) -> list[float]:
     return features
 
 
-def bond_features(bond) -> list[float]:
+def bond_features(bond: Any) -> list[float]:
     """Bond feature vector (6-d)."""
     from rdkit import Chem
 
@@ -181,7 +186,9 @@ def batch_graphs(graphs: list[dict[str, Any]]) -> dict[str, Any]:
 
     result: dict[str, Any] = {
         "x": np.vstack(xs).astype(np.float32),
-        "edge_index": np.hstack(edges).astype(np.int64) if edges else np.zeros((2, 0), dtype=np.int64),
+        "edge_index": np.hstack(edges).astype(np.int64)
+        if edges
+        else np.zeros((2, 0), dtype=np.int64),
         "batch": np.array(batch, dtype=np.int64),
         "n_graphs": len(graphs),
     }
@@ -294,9 +301,9 @@ if _HAS_TORCH:
             self.embed_dim = embed_dim
             self.edge_dim = edge_dim
             self.input_proj = nn.Linear(atom_dim, embed_dim)
-            self.layers = nn.ModuleList([
-                GINLayer(embed_dim, embed_dim, edge_dim=edge_dim) for _ in range(n_layers)
-            ])
+            self.layers = nn.ModuleList(
+                [GINLayer(embed_dim, embed_dim, edge_dim=edge_dim) for _ in range(n_layers)]
+            )
             self.dropout = nn.Dropout(dropout)
             self.output_proj = nn.Linear(embed_dim, embed_dim)
 
@@ -348,7 +355,7 @@ if _HAS_TORCH:
             b = torch.tensor(bg["batch"])
             ea = torch.tensor(bg["edge_attr"]) if bg["edge_attr"].size > 0 else None
             emb = self(x, ei, b, edge_attr=ea)
-            return emb[0].numpy()
+            return np.asarray(emb[0].numpy(), dtype=np.float32)
 
         @torch.no_grad()
         def encode_smiles_batch(self, smiles_list: list[str]) -> np.ndarray:
@@ -434,8 +441,8 @@ if _HAS_TORCH:
 
             # Continuous-filter convolution
             rbf = self.rbf(edge_dist)  # (E, n_rbf)
-            W = self.filter_net(rbf)   # (E, hidden_dim)
-            msg = x[src] * W           # element-wise modulation
+            W = self.filter_net(rbf)  # (E, hidden_dim)
+            msg = x[src] * W  # element-wise modulation
             agg = torch.zeros_like(x)
             agg.index_add_(0, dst, msg)
             return x + self.atom_update(agg)
@@ -462,10 +469,9 @@ if _HAS_TORCH:
             self.embed_dim = embed_dim
             self.use_3d = use_3d
             self.input_proj = nn.Linear(atom_dim, embed_dim)
-            self.layers = nn.ModuleList([
-                SchNetLayer(embed_dim, n_rbf=n_rbf, use_3d=use_3d)
-                for _ in range(n_layers)
-            ])
+            self.layers = nn.ModuleList(
+                [SchNetLayer(embed_dim, n_rbf=n_rbf, use_3d=use_3d) for _ in range(n_layers)]
+            )
             self.output_proj = nn.Linear(embed_dim, embed_dim)
 
         def _compute_edge_distances(
@@ -534,8 +540,10 @@ if _HAS_TORCH:
             if g is None:
                 return np.zeros(self.embed_dim, dtype=np.float32)
             bg = batch_graphs([g])
-            return self(torch.tensor(bg["x"]), torch.tensor(bg["edge_index"]),
-                       torch.tensor(bg["batch"]))[0].numpy()
+            out = self(
+                torch.tensor(bg["x"]), torch.tensor(bg["edge_index"]), torch.tensor(bg["batch"])
+            )[0].numpy()
+            return np.asarray(out, dtype=np.float32)
 
         @torch.no_grad()
         def encode_smiles_batch(self, smiles_list: list[str]) -> np.ndarray:
@@ -545,14 +553,16 @@ if _HAS_TORCH:
             if not valid:
                 return np.zeros((len(smiles_list), self.embed_dim), dtype=np.float32)
             bg = batch_graphs([g for _, g in valid])
-            embs = self(torch.tensor(bg["x"]), torch.tensor(bg["edge_index"]),
-                       torch.tensor(bg["batch"])).numpy()
+            embs = self(
+                torch.tensor(bg["x"]), torch.tensor(bg["edge_index"]), torch.tensor(bg["batch"])
+            ).numpy()
             result = np.zeros((len(smiles_list), self.embed_dim), dtype=np.float32)
             for (idx, _), emb in zip(valid, embs):
                 result[idx] = emb
             return result
 
 else:
+
     class GINEncoder:  # type: ignore[no-redef]
         def __init__(self, **kw: Any) -> None:
             raise ImportError("GINEncoder requires PyTorch")

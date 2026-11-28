@@ -75,6 +75,6 @@ def to_str(value: Any, default: str = "") -> str:
     return str(value)
 
 
-def to_list(value: Any) -> list:
+def to_list(value: Any) -> list[Any]:
     """Return *value* as a list, or an empty list if it is not a list."""
     return value if isinstance(value, list) else []

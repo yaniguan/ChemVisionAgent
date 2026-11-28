@@ -44,10 +44,11 @@ CU_NUMBERS = [29, 29, 29, 29]  # Cu = 29
 # Layer 1: Molecular Encoder
 # ===========================================================================
 
-class TestMolecularEncoder:
 
+class TestMolecularEncoder:
     def setup_method(self) -> None:
         from chemvision.models.mol_encoder import MolecularEncoder
+
         self.enc = MolecularEncoder()
 
     def test_encode_returns_correct_shape(self) -> None:
@@ -106,12 +107,14 @@ class TestMolecularEncoder:
 # Layer 2: PubChem Retrieval (skip if offline / rate-limited)
 # ===========================================================================
 
+
 @pytest.mark.network
 class TestPubChemClient:
     """Marked 'network' so CI can skip with -m 'not network'."""
 
     def setup_method(self) -> None:
         from chemvision.retrieval.pubchem_client import PubChemClient
+
         self.client = PubChemClient(timeout=10)
 
     def test_fetch_by_name_aspirin(self) -> None:
@@ -145,11 +148,12 @@ class TestPubChemClient:
 # Layer 3: Vector Store
 # ===========================================================================
 
-class TestMoleculeVectorStore:
 
+class TestMoleculeVectorStore:
     def setup_method(self) -> None:
         from chemvision.models.mol_encoder import MolecularEncoder
         from chemvision.retrieval.vector_store import MoleculeVectorStore
+
         self.store = MoleculeVectorStore()
         self.enc = MolecularEncoder()
 
@@ -189,6 +193,7 @@ class TestMoleculeVectorStore:
         self.store.save(str(save_path))
 
         from chemvision.retrieval.vector_store import MoleculeVectorStore
+
         store2 = MoleculeVectorStore()
         store2.load(str(save_path))
         assert len(store2) == 2
@@ -201,16 +206,20 @@ class TestMoleculeVectorStore:
 # Layer 4: Crystal Symmetry (spglib)
 # ===========================================================================
 
-class TestCrystalSymmetryAnalyzer:
 
+class TestCrystalSymmetryAnalyzer:
     def setup_method(self) -> None:
         from chemvision.physics.symmetry import CrystalSymmetryAnalyzer
+
         self.analyzer = CrystalSymmetryAnalyzer()
 
     def test_fcc_cu_space_group(self) -> None:
         result = self.analyzer.analyze(CU_LATTICE, CU_POSITIONS, CU_NUMBERS)
         assert result.is_valid, "spglib failed for FCC Cu"
-        assert result.space_group_number == 225, f"FCC Cu should be Fm-3m (#225), got #{result.space_group_number}"
+        assert result.space_group_number == 225, (
+            f"FCC Cu should be Fm-3m (#225), got #{result.space_group_number}"
+        )
+        assert result.space_group_symbol == "Fm-3m"
         assert result.crystal_system == "cubic"
 
     def test_fcc_cu_point_group(self) -> None:
@@ -220,8 +229,12 @@ class TestCrystalSymmetryAnalyzer:
     def test_from_lattice_params_cubic(self) -> None:
         # Simple cubic Si-like, a=b=c, all angles 90°
         result = self.analyzer.from_lattice_params(
-            a=5.43, b=5.43, c=5.43,
-            alpha=90, beta=90, gamma=90,
+            a=5.43,
+            b=5.43,
+            c=5.43,
+            alpha=90,
+            beta=90,
+            gamma=90,
             species=[14],
             fractional_positions=[[0.0, 0.0, 0.0]],
         )
@@ -243,10 +256,11 @@ class TestCrystalSymmetryAnalyzer:
 # Layer 5: Scherrer grain-size
 # ===========================================================================
 
-class TestScherrerAnalyzer:
 
+class TestScherrerAnalyzer:
     def setup_method(self) -> None:
         from chemvision.physics.scherrer import ScherrerAnalyzer
+
         self.analyzer = ScherrerAnalyzer()
 
     def test_single_peak(self) -> None:
@@ -285,10 +299,11 @@ class TestScherrerAnalyzer:
 # Layer 6: Property Predictor (RDKit)
 # ===========================================================================
 
-class TestPropertyPredictor:
 
+class TestPropertyPredictor:
     def setup_method(self) -> None:
         from chemvision.generation.property_predictor import PropertyPredictor
+
         self.pred = PropertyPredictor(use_mace=False)
 
     def test_predict_aspirin(self) -> None:
@@ -305,9 +320,10 @@ class TestPropertyPredictor:
         assert len(result.warnings) > 0
 
     def test_predict_caffeine_lipinski(self) -> None:
-        result = self.pred.predict(CAFFEINE)
+        self.pred.predict(CAFFEINE)
         # Caffeine: MW=194, HBD=0, HBA=3, LogP=-0.07 → should pass Lipinski
         from chemvision.models.mol_encoder import MolecularEncoder
+
         desc = MolecularEncoder().compute_descriptors(CAFFEINE)
         assert desc.lipinski_pass is True
 
@@ -325,25 +341,25 @@ class TestPropertyPredictor:
         ranked = self.pred.rank_candidates(smiles_list)
         assert len(ranked) == 4
         # First result should have highest (or equal) QED
-        assert all(
-            (ranked[0].qed or 0) >= (ranked[i].qed or 0)
-            for i in range(1, len(ranked))
-        )
+        assert all((ranked[0].qed or 0) >= (ranked[i].qed or 0) for i in range(1, len(ranked)))
 
 
 # ===========================================================================
 # Layer 7: Pareto MCTS
 # ===========================================================================
 
-class TestParetoMCTS:
 
+class TestParetoMCTS:
     def setup_method(self) -> None:
         from chemvision.generation.property_predictor import PropertyPredictor
         from chemvision.generation.pareto_mcts import ParetoMCTS, Objective
+
         pred = PropertyPredictor(use_mace=False)
         self.objectives = [
-            Objective("qed",    fn=lambda s: pred.predict(s).qed or 0.0, direction="max"),
-            Objective("mw_inv", fn=lambda s: 1.0 / max(pred.predict(s).mw or 500, 1), direction="max"),
+            Objective("qed", fn=lambda s: pred.predict(s).qed or 0.0, direction="max"),
+            Objective(
+                "mw_inv", fn=lambda s: 1.0 / max(pred.predict(s).mw or 500, 1), direction="max"
+            ),
         ]
         self.mcts = ParetoMCTS(self.objectives, seed=0)
 
@@ -358,6 +374,7 @@ class TestParetoMCTS:
 
     def test_candidates_are_valid_smiles(self) -> None:
         from rdkit import Chem
+
         front = self.mcts.search(PARACETAMOL, n_iterations=20)
         for c in front:
             mol = Chem.MolFromSmiles(c.smiles)
@@ -373,6 +390,7 @@ class TestParetoMCTS:
         """Same seed → same Pareto front."""
         from chemvision.generation.property_predictor import PropertyPredictor
         from chemvision.generation.pareto_mcts import ParetoMCTS, Objective
+
         pred = PropertyPredictor(use_mace=False)
         objs = [Objective("qed", fn=lambda s: pred.predict(s).qed or 0, direction="max")]
         m1 = ParetoMCTS(objs, seed=99).search(ASPIRIN, n_iterations=10)
@@ -383,6 +401,7 @@ class TestParetoMCTS:
 # ===========================================================================
 # Layer 8: PropertyPredictionSkill (full pipeline, mocked VLM)
 # ===========================================================================
+
 
 class TestPropertyPredictionSkill:
     """Test the full PropertyPredictionSkill without a real VLM.
@@ -398,14 +417,17 @@ class TestPropertyPredictionSkill:
 
     def _dummy_image(self) -> Any:
         from PIL import Image
+
         return Image.new("RGB", (64, 64), color=(200, 200, 200))
 
     def test_skill_name_in_registry(self) -> None:
         from chemvision.skills.skill_registry import DEFAULT_REGISTRY
+
         assert "property_prediction" in DEFAULT_REGISTRY
 
     def test_full_pipeline_with_smiles_kwarg(self) -> None:
         from chemvision.skills.property_prediction import PropertyPredictionSkill
+
         skill = PropertyPredictionSkill()
         image = self._dummy_image()
         model = self._make_mock_model()
@@ -420,6 +442,7 @@ class TestPropertyPredictionSkill:
 
     def test_full_pipeline_via_vlm(self) -> None:
         from chemvision.skills.property_prediction import PropertyPredictionSkill
+
         skill = PropertyPredictionSkill()
         image = self._dummy_image()
         model = self._make_mock_model(CAFFEINE)
@@ -432,6 +455,7 @@ class TestPropertyPredictionSkill:
 
     def test_no_smiles_extracted_returns_low_confidence(self) -> None:
         from chemvision.skills.property_prediction import PropertyPredictionSkill
+
         skill = PropertyPredictionSkill()
         image = self._dummy_image()
         model = MagicMock()
@@ -441,7 +465,11 @@ class TestPropertyPredictionSkill:
         assert result.confidence == 0.0
 
     def test_pareto_candidates_are_typed(self) -> None:
-        from chemvision.skills.property_prediction import PropertyPredictionSkill, OptimisedCandidate
+        from chemvision.skills.property_prediction import (
+            PropertyPredictionSkill,
+            OptimisedCandidate,
+        )
+
         skill = PropertyPredictionSkill()
         image = self._dummy_image()
         model = self._make_mock_model(IBUPROFEN)
@@ -456,6 +484,7 @@ class TestPropertyPredictionSkill:
 # ===========================================================================
 # Layer 9: Integration — full pipeline timing
 # ===========================================================================
+
 
 class TestEndToEndTiming:
     """Smoke test the full pipeline and report latencies."""
@@ -491,7 +520,7 @@ class TestEndToEndTiming:
         # --- Pareto MCTS ---
         objectives = [
             Objective("qed", fn=lambda s: pred.predict(s).qed or 0, direction="max"),
-            Objective("mw",  fn=lambda s: -(pred.predict(s).mw or 500), direction="max"),
+            Objective("mw", fn=lambda s: -(pred.predict(s).mw or 500), direction="max"),
         ]
         front = ParetoMCTS(objectives, seed=7).search(ASPIRIN, n_iterations=30)
         assert len(front) > 0

@@ -61,7 +61,7 @@ class ScherrerAnalyzer:
 
     def __init__(
         self,
-        wavelength: float = 1.5406,   # Cu Kα, Å
+        wavelength: float = 1.5406,  # Cu Kα, Å
         scherrer_k: float = 0.9,
     ) -> None:
         self.wavelength = wavelength
@@ -92,8 +92,11 @@ class ScherrerAnalyzer:
 
     def mean_grain_size_nm(self, peaks: list[tuple[float, float]]) -> float | None:
         """Return the mean grain size in nm across all valid peaks."""
-        results = [r for r in self.analyze_peaks(peaks) if r.valid and r.grain_size_nm]
-        if not results:
+        vals = [
+            r.grain_size_nm
+            for r in self.analyze_peaks(peaks)
+            if r.valid and r.grain_size_nm is not None
+        ]
+        if not vals:
             return None
-        total = sum(float(r.grain_size_nm) for r in results)
-        return total / len(results)
+        return float(sum(vals) / len(vals))

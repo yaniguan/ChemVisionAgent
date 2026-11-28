@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -95,7 +95,7 @@ class XRDSample:
     grain_size_nm: float  # D from Scherrer equation
     dominant_phase: str  # "anatase" | "mixed" | "rutile"
     image_path: Path | None = None
-    metadata: dict = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -184,9 +184,7 @@ class XRDImageGenerator:
         dpi: int = 120,
     ) -> XRDSample:
         """Generate a single XRD image for one temperature."""
-        samples = self.generate_temperature_series(
-            [temperature_c], output_dir=output_dir, dpi=dpi
-        )
+        samples = self.generate_temperature_series([temperature_c], output_dir=output_dir, dpi=dpi)
         return samples[0]
 
     # ------------------------------------------------------------------
@@ -254,12 +252,12 @@ class XRDImageGenerator:
     def _render(self, sample: XRDSample, out_path: Path, dpi: int = 120) -> None:
         try:
             import matplotlib
+
             matplotlib.use("Agg")
             import matplotlib.pyplot as plt
         except ImportError as exc:
             raise ImportError(
-                "matplotlib is required for XRD rendering. "
-                "Install with: pip install matplotlib"
+                "matplotlib is required for XRD rendering. Install with: pip install matplotlib"
             ) from exc
 
         two_theta = np.linspace(10, 80, 2000)
@@ -270,10 +268,14 @@ class XRDImageGenerator:
         fwhm = sample.metadata["fwhm_deg"]
 
         for peak in _ANATASE_PEAKS:
-            intensity += self._gaussian(two_theta, peak.two_theta, fwhm, af * peak.relative_intensity)
+            intensity += self._gaussian(
+                two_theta, peak.two_theta, fwhm, af * peak.relative_intensity
+            )
 
         for peak in _RUTILE_PEAKS:
-            intensity += self._gaussian(two_theta, peak.two_theta, fwhm, rf * peak.relative_intensity)
+            intensity += self._gaussian(
+                two_theta, peak.two_theta, fwhm, rf * peak.relative_intensity
+            )
 
         # Add low-level background + Poisson noise
         background = 0.02 + 0.01 * np.exp(-0.05 * (two_theta - 10))

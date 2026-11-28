@@ -10,9 +10,7 @@ Output: Parquet files with reproducible train/val/test splits.
 
 from __future__ import annotations
 
-import hashlib
 import logging
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -55,26 +53,26 @@ class MolecularDatasetBuilder:
 
     # Standard PubChem drug-like molecules for seeding
     _SEED_SMILES: list[str] = [
-        "CC(=O)Oc1ccccc1C(=O)O",           # aspirin
-        "CC(C)Cc1ccc(cc1)C(C)C(=O)O",      # ibuprofen
-        "Cn1cnc2c1c(=O)n(c(=O)n2C)C",      # caffeine
-        "CC(=O)Nc1ccc(O)cc1",               # paracetamol
-        "CN(C)C(=N)NC(=N)N",                # metformin
-        "CCOc1ccc(cc1)C(=O)c2ccccc2",       # ethyl benzoylbenzoate
-        "OC(=O)c1ccccc1O",                  # salicylic acid
-        "CC(=O)OC1=CC=CC=C1C(=O)O",        # aspirin (canonical)
-        "c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34", # pyrene
-        "C1CCCCC1",                          # cyclohexane
-        "c1ccccc1",                          # benzene
-        "CCO",                               # ethanol
-        "CC(=O)O",                           # acetic acid
-        "CC#N",                              # acetonitrile
-        "CCCCCCCC",                          # octane
-        "c1ccncc1",                          # pyridine
-        "C1CCNCC1",                          # piperidine
-        "c1ccc(cc1)O",                       # phenol
-        "c1ccc(cc1)N",                       # aniline
-        "OC(=O)CC(O)(CC(=O)O)C(=O)O",      # citric acid
+        "CC(=O)Oc1ccccc1C(=O)O",  # aspirin
+        "CC(C)Cc1ccc(cc1)C(C)C(=O)O",  # ibuprofen
+        "Cn1cnc2c1c(=O)n(c(=O)n2C)C",  # caffeine
+        "CC(=O)Nc1ccc(O)cc1",  # paracetamol
+        "CN(C)C(=N)NC(=N)N",  # metformin
+        "CCOc1ccc(cc1)C(=O)c2ccccc2",  # ethyl benzoylbenzoate
+        "OC(=O)c1ccccc1O",  # salicylic acid
+        "CC(=O)OC1=CC=CC=C1C(=O)O",  # aspirin (canonical)
+        "c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34",  # pyrene
+        "C1CCCCC1",  # cyclohexane
+        "c1ccccc1",  # benzene
+        "CCO",  # ethanol
+        "CC(=O)O",  # acetic acid
+        "CC#N",  # acetonitrile
+        "CCCCCCCC",  # octane
+        "c1ccncc1",  # pyridine
+        "C1CCNCC1",  # piperidine
+        "c1ccc(cc1)O",  # phenol
+        "c1ccc(cc1)N",  # aniline
+        "OC(=O)CC(O)(CC(=O)O)C(=O)O",  # citric acid
     ]
 
     _PROP_NAMES = ["mw", "logp", "tpsa", "hbd", "hba", "rotatable_bonds", "rings", "qed"]
@@ -87,6 +85,7 @@ class MolecularDatasetBuilder:
     def add_from_smiles_list(self, smiles_list: list[str]) -> int:
         """Add molecules from an explicit SMILES list. Returns count added."""
         from rdkit import Chem
+
         added = 0
         for smi in smiles_list:
             mol = Chem.MolFromSmiles(smi)
@@ -109,6 +108,7 @@ class MolecularDatasetBuilder:
         """
         try:
             from chemvision.retrieval.pubchem_client import PubChemClient
+
             client = PubChemClient(timeout=10)
             query = seed_smiles or (self._smiles_list[0] if self._smiles_list else "CCO")
             results = client.get_similar_compounds(query, threshold=70, max_results=n)
@@ -128,7 +128,6 @@ class MolecularDatasetBuilder:
         apply random atom substitutions, and keep valid ones.
         """
         from rdkit import Chem
-        from rdkit.Chem import AllChem
 
         generated: set[str] = set()
         seeds = list(self._smiles_list) or list(self._SEED_SMILES)
@@ -185,19 +184,26 @@ class MolecularDatasetBuilder:
                 continue
             fp = encoder.encode(smi)
             props = [
-                desc.mw or 0, desc.logp or 0, desc.tpsa or 0,
-                desc.hbd or 0, desc.hba or 0, desc.rotatable_bonds or 0,
-                desc.rings or 0, desc.qed or 0,
+                desc.mw or 0,
+                desc.logp or 0,
+                desc.tpsa or 0,
+                desc.hbd or 0,
+                desc.hba or 0,
+                desc.rotatable_bonds or 0,
+                desc.rings or 0,
+                desc.qed or 0,
             ]
-            rows.append({
-                "smiles": smi,
-                "fingerprint": fp.tolist(),
-                "properties": props,
-                "mw": desc.mw,
-                "logp": desc.logp,
-                "qed": desc.qed,
-                "lipinski_pass": desc.lipinski_pass or False,
-            })
+            rows.append(
+                {
+                    "smiles": smi,
+                    "fingerprint": fp.tolist(),
+                    "properties": props,
+                    "mw": desc.mw,
+                    "logp": desc.logp,
+                    "qed": desc.qed,
+                    "lipinski_pass": desc.lipinski_pass or False,
+                }
+            )
 
         df = pd.DataFrame(rows)
         if df.empty:
@@ -209,8 +215,8 @@ class MolecularDatasetBuilder:
         n_val = int(len(df) * val_ratio)
 
         train_df = df.iloc[perm[:n_train]]
-        val_df = df.iloc[perm[n_train:n_train + n_val]]
-        test_df = df.iloc[perm[n_train + n_val:]]
+        val_df = df.iloc[perm[n_train : n_train + n_val]]
+        test_df = df.iloc[perm[n_train + n_val :]]
 
         # Save to Parquet
         train_df.to_parquet(output_dir / "train.parquet", index=False)
@@ -218,14 +224,15 @@ class MolecularDatasetBuilder:
         test_df.to_parquet(output_dir / "test.parquet", index=False)
 
         # Also save numpy arrays for direct model consumption
-        fps = np.array([row["fingerprint"] for row in rows], dtype=np.float32)
-        props = np.array([row["properties"] for row in rows], dtype=np.float32)
+        fps_arr = np.array([row["fingerprint"] for row in rows], dtype=np.float32)
+        props_arr = np.array([row["properties"] for row in rows], dtype=np.float32)
         np.savez(
             output_dir / "arrays.npz",
-            fps=fps, props=props,
+            fps=fps_arr,
+            props=props_arr,
             train_idx=perm[:n_train],
-            val_idx=perm[n_train:n_train + n_val],
-            test_idx=perm[n_train + n_val:],
+            val_idx=perm[n_train : n_train + n_val],
+            test_idx=perm[n_train + n_val :],
         )
 
         stats = DatasetStats(
@@ -244,13 +251,16 @@ class MolecularDatasetBuilder:
 
         # Save stats as JSON
         import json
+
         with open(output_dir / "stats.json", "w") as f:
             json.dump(stats.__dict__, f, indent=2)
 
         return stats
 
     @staticmethod
-    def load_arrays(dataset_dir: Path | str) -> tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]:
+    def load_arrays(
+        dataset_dir: Path | str,
+    ) -> tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]:
         """Load pre-built numpy arrays.
 
         Returns
@@ -261,5 +271,9 @@ class MolecularDatasetBuilder:
         return (
             data["fps"],
             data["props"],
-            {"train_idx": data["train_idx"], "val_idx": data["val_idx"], "test_idx": data["test_idx"]},
+            {
+                "train_idx": data["train_idx"],
+                "val_idx": data["val_idx"],
+                "test_idx": data["test_idx"],
+            },
         )

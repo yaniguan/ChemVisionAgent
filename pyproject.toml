@@ -1,9 +1,21 @@
 [project]
 name = "chemvision-agent"
-version = "0.1.0"
-description = "A multimodal scientific image reasoning platform"
+version = "0.3.0"
+description = "Physics- and cheminformatics-grounded agentic workbench for scientific figure reasoning and molecular inverse design"
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
+authors = [{ name = "Yani Guan" }]
+keywords = [
+    "chemistry",
+    "materials-science",
+    "vision-language-models",
+    "scientific-agents",
+    "xrd",
+    "cheminformatics",
+    "molecular-generation",
+    "selfies",
+]
 dependencies = [
     "transformers>=4.40.0",
     "peft>=0.10.0",
@@ -29,12 +41,21 @@ dependencies = [
     "requests>=2.32.0",
     "streamlit>=1.55.0",
     "pandas>=2.3.3",
-    # molecular cheminformatics
+    # molecular cheminformatics & crystal physics
     "rdkit>=2024.3.0",
+    "selfies>=2.1.0",
+    "spglib>=2.3.0",
     "scipy>=1.12.0",
+    "scikit-learn>=1.4.0",
     # vector retrieval
     "chromadb>=0.5.0",
+    "hnswlib>=0.8.0; sys_platform != 'win32'",
 ]
+
+[project.urls]
+Homepage = "https://github.com/yaniguan/ChemVisionAgent"
+Repository = "https://github.com/yaniguan/ChemVisionAgent"
+Issues = "https://github.com/yaniguan/ChemVisionAgent/issues"
 
 [project.optional-dependencies]
 gpu = [
@@ -48,6 +69,8 @@ dev = [
     "ruff>=0.4.0",
     "mypy>=1.10.0",
     "pre-commit>=3.7.0",
+    "types-requests>=2.31.0",
+    "types-pyyaml>=6.0.0",
 ]
 
 [project.scripts]
@@ -64,9 +87,49 @@ build-backend = "hatchling.build"
 line-length = 100
 target-version = "py311"
 
+[tool.ruff.lint.per-file-ignores]
+"benchmarks/*.py" = ["E402"]
+"demo/*.py" = ["E402"]
+"notebooks/*.ipynb" = ["E402"]
+"scripts/*.py" = ["E402"]
+
 [tool.mypy]
 python_version = "3.11"
+plugins = ["pydantic.mypy"]
 strict = true
+disallow_subclassing_any = false
+disallow_untyped_decorators = false
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = [
+    "rdkit",
+    "rdkit.*",
+    "torch",
+    "torch.*",
+    "transformers",
+    "transformers.*",
+    "peft",
+    "peft.*",
+    "accelerate",
+    "accelerate.*",
+    "datasets",
+    "datasets.*",
+    "chromadb",
+    "chromadb.*",
+    "streamlit",
+    "streamlit.*",
+    "scipy",
+    "scipy.*",
+    "sklearn",
+    "sklearn.*",
+    "matplotlib",
+    "matplotlib.*",
+    "ase",
+    "ase.*",
+]
+follow_imports = "skip"
+follow_imports_for_stubs = true
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -74,4 +137,5 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = [
     "network: tests that require live network access (deselect with -m 'not network')",
+    "timeout: optional per-test execution timeout marker",
 ]

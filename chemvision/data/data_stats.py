@@ -22,6 +22,7 @@ from __future__ import annotations
 import random
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import typer
 from rich.console import Console
@@ -53,15 +54,14 @@ def print_stats(dataset_dir: Path, sample_size: int = 5) -> None:
     console.print()
     console.print(
         Panel.fit(
-            f"[bold cyan]ChemVision Dataset Statistics[/bold cyan]\n"
-            f"[dim]{dataset_dir}[/dim]",
+            f"[bold cyan]ChemVision Dataset Statistics[/bold cyan]\n[dim]{dataset_dir}[/dim]",
         )
     )
 
     # ---- split sizes -------------------------------------------------------
     split_table = Table("Split", "Samples", title="Split Distribution", show_lines=True)
     total = 0
-    all_records: list[dict] = []
+    all_records: list[dict[str, Any]] = []
     for split_name, ds in ds_dict.items():
         split_table.add_row(split_name, str(len(ds)))
         total += len(ds)
@@ -74,7 +74,7 @@ def print_stats(dataset_dir: Path, sample_size: int = 5) -> None:
         console.print("[yellow]No records found in dataset.[/yellow]")
         return
 
-    def _pct_table(title: str, counter: Counter) -> Table:
+    def _pct_table(title: str, counter: Counter[str]) -> Table:
         t = Table("Value", "Count", "%", title=title, show_lines=True)
         for value, count in counter.most_common():
             pct = 100.0 * count / total
@@ -82,15 +82,15 @@ def print_stats(dataset_dir: Path, sample_size: int = 5) -> None:
         return t
 
     # ---- distributions -----------------------------------------------------
-    domain_counts: Counter = Counter(r.get("domain", "unknown") for r in all_records)
+    domain_counts: Counter[str] = Counter(str(r.get("domain", "unknown")) for r in all_records)
     console.print(_pct_table("Domain Distribution", domain_counts))
 
-    difficulty_counts: Counter = Counter(
-        r.get("difficulty") or "unset" for r in all_records
+    difficulty_counts: Counter[str] = Counter(
+        str(r.get("difficulty") or "unset") for r in all_records
     )
     console.print(_pct_table("Difficulty Distribution", difficulty_counts))
 
-    source_counts: Counter = Counter(r.get("source") or "unset" for r in all_records)
+    source_counts: Counter[str] = Counter(str(r.get("source") or "unset") for r in all_records)
     console.print(_pct_table("Source Distribution", source_counts))
 
     # ---- answer length stats -----------------------------------------------
@@ -106,9 +106,7 @@ def print_stats(dataset_dir: Path, sample_size: int = 5) -> None:
     console.print(f"\n[bold]Sample QA Pairs[/bold] (n={min(sample_size, len(all_records))})")
     sample = random.sample(all_records, min(sample_size, len(all_records)))
     for i, rec in enumerate(sample, 1):
-        console.print(
-            f"\n[dim]── Sample {i} / {min(sample_size, len(all_records))} ──[/dim]"
-        )
+        console.print(f"\n[dim]── Sample {i} / {min(sample_size, len(all_records))} ──[/dim]")
         console.print(f"  [green]Q:[/green] {rec.get('question', 'N/A')}")
         console.print(f"  [yellow]A:[/yellow] {rec.get('answer', 'N/A')}")
         tags = (

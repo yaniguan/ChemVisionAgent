@@ -85,9 +85,11 @@ def main() -> None:
         batch_size=args.batch_size,
     )
     train_time = time.perf_counter() - t0
-    print(f"  Trained in {train_time:.1f}s, "
-          f"epochs={train_info['epochs']}, "
-          f"final_loss={train_info['final_loss']:.4f}")
+    print(
+        f"  Trained in {train_time:.1f}s, "
+        f"epochs={train_info['epochs']}, "
+        f"final_loss={train_info['final_loss']:.4f}"
+    )
 
     print(f"  Generating {args.n_gen} molecules...")
     t0 = time.perf_counter()
@@ -102,8 +104,10 @@ def main() -> None:
         "gen_time_s": gen_time,
         "train_info": train_info,
     }
-    print(f"  V={m_charrnn.validity:.1%} U={m_charrnn.uniqueness:.1%} "
-          f"N={m_charrnn.novelty:.1%} IntDiv={m_charrnn.int_div_1:.3f}")
+    print(
+        f"  V={m_charrnn.validity:.1%} U={m_charrnn.uniqueness:.1%} "
+        f"N={m_charrnn.novelty:.1%} IntDiv={m_charrnn.int_div_1:.3f}"
+    )
     print()
 
     # ===================================================================
@@ -136,8 +140,10 @@ def main() -> None:
         "fit_time_s": fit_time,
         "gen_time_s": gen_time,
     }
-    print(f"  V={m_fragment.validity:.1%} U={m_fragment.uniqueness:.1%} "
-          f"N={m_fragment.novelty:.1%} IntDiv={m_fragment.int_div_1:.3f}")
+    print(
+        f"  V={m_fragment.validity:.1%} U={m_fragment.uniqueness:.1%} "
+        f"N={m_fragment.novelty:.1%} IntDiv={m_fragment.int_div_1:.3f}"
+    )
     print()
 
     # ===================================================================
@@ -170,8 +176,10 @@ def main() -> None:
         "fit_time_s": fit_time,
         "gen_time_s": gen_time,
     }
-    print(f"  V={m_augment.validity:.1%} U={m_augment.uniqueness:.1%} "
-          f"N={m_augment.novelty:.1%} IntDiv={m_augment.int_div_1:.3f}")
+    print(
+        f"  V={m_augment.validity:.1%} U={m_augment.uniqueness:.1%} "
+        f"N={m_augment.novelty:.1%} IntDiv={m_augment.int_div_1:.3f}"
+    )
     print()
 
     # ===================================================================
@@ -186,8 +194,10 @@ def main() -> None:
     resample_smiles = [rng.choice(train_smiles) for _ in range(args.n_gen)]
     m_resample = compute_moses_metrics(resample_smiles, train_smiles)
     all_results["Train Resample"] = asdict(m_resample)
-    print(f"  V={m_resample.validity:.1%} U={m_resample.uniqueness:.1%} "
-          f"N={m_resample.novelty:.1%} IntDiv={m_resample.int_div_1:.3f}")
+    print(
+        f"  V={m_resample.validity:.1%} U={m_resample.uniqueness:.1%} "
+        f"N={m_resample.novelty:.1%} IntDiv={m_resample.int_div_1:.3f}"
+    )
     print()
 
     # ===================================================================
@@ -198,15 +208,19 @@ def main() -> None:
     print("SUMMARY: Baseline MOSES Metrics")
     print("=" * 70)
     print()
-    print(f"{'Method':<25s} {'Valid':>7s} {'Unique':>7s} {'Novel':>7s} "
-          f"{'IntDiv':>7s} {'FCD':>7s} {'ScafDiv':>8s}")
+    print(
+        f"{'Method':<25s} {'Valid':>7s} {'Unique':>7s} {'Novel':>7s} "
+        f"{'IntDiv':>7s} {'FCD':>7s} {'ScafDiv':>8s}"
+    )
     print("-" * 75)
     for name in ["CharRNN", "Fragment Recombination", "SMILES Augmentation", "Train Resample"]:
         r = all_results[name]
         fcd = f"{r['fcd_proxy']:.1f}" if r.get("fcd_proxy", 0) > 0 else "N/A"
-        print(f"{name:<25s} {r['validity']:>6.1%} {r['uniqueness']:>6.1%} "
-              f"{r['novelty']:>6.1%} {r['int_div_1']:>6.3f} {fcd:>7s} "
-              f"{r['scaffold_diversity']:>7.3f}")
+        print(
+            f"{name:<25s} {r['validity']:>6.1%} {r['uniqueness']:>6.1%} "
+            f"{r['novelty']:>6.1%} {r['int_div_1']:>6.3f} {fcd:>7s} "
+            f"{r['scaffold_diversity']:>7.3f}"
+        )
 
     # ===================================================================
     # SAVE RESULTS

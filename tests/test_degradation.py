@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -164,6 +163,7 @@ def test_apply_gaussian_noise_changes_image() -> None:
     result = DegradationTester._apply_gaussian_noise(img, sigma=30.0)
     assert result.size == img.size
     import numpy as np
+
     assert not (np.array(result) == np.array(img)).all()
 
 
@@ -171,6 +171,7 @@ def test_apply_gaussian_noise_zero_sigma_is_close_to_original() -> None:
     img = _rgb_image()
     result = DegradationTester._apply_gaussian_noise(img, sigma=0.0)
     import numpy as np
+
     diff = abs(np.array(result, dtype=float) - np.array(img, dtype=float)).max()
     assert diff < 1.0  # no real change at sigma=0
 
@@ -185,6 +186,7 @@ def test_apply_jpeg_compression_changes_image() -> None:
     img = _rgb_image()
     result = DegradationTester._apply_jpeg_compression(img, quality=1.0)
     import numpy as np
+
     assert not (np.array(result) == np.array(img)).all()
 
 
@@ -198,6 +200,7 @@ def test_apply_occlusion_zero_fraction_unchanged() -> None:
     img = _rgb_image()
     result = DegradationTester._apply_occlusion(img, fraction=0.0)
     import numpy as np
+
     diff = abs(np.array(result, dtype=float) - np.array(img, dtype=float)).max()
     assert diff == 0.0
 
@@ -211,7 +214,6 @@ def test_apply_downsampling_same_size() -> None:
 def test_apply_downsampling_scale_one_preserves_image() -> None:
     img = _rgb_image()
     result = DegradationTester._apply_downsampling(img, scale=1.0)
-    import numpy as np
     # Bicubic round-trip at scale=1.0 may change a few values; check size at least
     assert result.size == img.size
 
@@ -226,6 +228,7 @@ def test_apply_color_shift_zero_magnitude_unchanged() -> None:
     img = _rgb_image()
     result = DegradationTester._apply_color_shift(img, magnitude=0.0)
     import numpy as np
+
     diff = abs(np.array(result, dtype=float) - np.array(img, dtype=float)).max()
     assert diff == 0.0
 

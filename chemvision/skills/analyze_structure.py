@@ -7,7 +7,7 @@ from typing import Any
 from PIL.Image import Image
 
 from chemvision.skills._parse import extract_json, to_float, to_float_required, to_list, to_str
-from chemvision.skills.base import BaseSkill, SkillResult
+from chemvision.skills.base import BaseSkill
 from chemvision.skills.outputs import DefectLocation, LatticeParams, StructureAnalysis
 
 _PROMPT_TEMPLATE = """\

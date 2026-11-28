@@ -14,7 +14,6 @@ Each dimension gets a 0–20 sub-score. The composite score is the sum.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
 
 import numpy as np
 
@@ -24,7 +23,7 @@ class DimensionScore:
     """Score for one quality dimension."""
 
     name: str
-    score: float                    # [0, 20]
+    score: float  # [0, 20]
     max_score: float = 20.0
     details: str = ""
 
@@ -34,8 +33,8 @@ class QualityReport:
     """Composite AI quality assessment."""
 
     dimensions: list[DimensionScore] = field(default_factory=list)
-    composite_score: float = 0.0    # [0, 100]
-    grade: str = "F"                # A/B/C/D/F
+    composite_score: float = 0.0  # [0, 100]
+    grade: str = "F"  # A/B/C/D/F
 
     def summary(self) -> str:
         lines = [f"AI Quality Score: {self.composite_score:.0f}/100 (Grade: {self.grade})"]
@@ -107,7 +106,9 @@ class AIQualityScorer:
         if self._completeness:
             comp = float(np.mean(self._completeness))
             comp_score = comp * 20
-            dims.append(DimensionScore("Completeness", comp_score, details=f"{comp:.0%} fields filled"))
+            dims.append(
+                DimensionScore("Completeness", comp_score, details=f"{comp:.0%} fields filled")
+            )
         else:
             dims.append(DimensionScore("Completeness", 0.0, details="no data"))
 
@@ -119,8 +120,7 @@ class AIQualityScorer:
                     # Fraction of pairs that agree
                     n = len(outputs)
                     agree = sum(
-                        1 for i in range(n) for j in range(i + 1, n)
-                        if outputs[i] == outputs[j]
+                        1 for i in range(n) for j in range(i + 1, n) if outputs[i] == outputs[j]
                     )
                     total_pairs = n * (n - 1) / 2
                     agreements.append(agree / total_pairs if total_pairs > 0 else 1.0)
@@ -132,10 +132,16 @@ class AIQualityScorer:
 
         # 5. Latency (0–20): fraction within target
         if self._latencies:
-            within = sum(1 for l in self._latencies if l <= self._target_latency) / len(self._latencies)
+            within = sum(1 for lat in self._latencies if lat <= self._target_latency) / len(
+                self._latencies
+            )
             lat_score = within * 20
             p50 = float(np.percentile(self._latencies, 50))
-            dims.append(DimensionScore("Latency", lat_score, details=f"p50={p50:.0f}ms, {within:.0%} within target"))
+            dims.append(
+                DimensionScore(
+                    "Latency", lat_score, details=f"p50={p50:.0f}ms, {within:.0%} within target"
+                )
+            )
         else:
             dims.append(DimensionScore("Latency", 10.0, details="no data"))
 

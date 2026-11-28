@@ -18,17 +18,19 @@ Architecture
 
 from __future__ import annotations
 
+import importlib
 import logging
 from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 
-logger = logging.getLogger(__name__)
-
 # RDKit (required)
 from rdkit import Chem
-from rdkit.Chem import AllChem, Descriptors, rdMolDescriptors
+from rdkit.Chem import AllChem, Descriptors
+
+logger = logging.getLogger(__name__)
+rdMolDescriptors: Any = importlib.import_module("rdkit.Chem.rdMolDescriptors")
 
 
 @dataclass
@@ -54,26 +56,21 @@ class MolDescriptors:
     mw: float | None = None
     logp: float | None = None
     tpsa: float | None = None
-    hbd: int | None = None          # H-bond donors
-    hba: int | None = None          # H-bond acceptors
+    hbd: int | None = None  # H-bond donors
+    hba: int | None = None  # H-bond acceptors
     rotatable_bonds: int | None = None
     rings: int | None = None
     aromatic_rings: int | None = None
     heavy_atoms: int | None = None
-    qed: float | None = None        # Quantitative Estimate of Drug-likeness (0–1)
-    sa_score: float | None = None   # Synthetic Accessibility (1=easy, 10=hard)
+    qed: float | None = None  # Quantitative Estimate of Drug-likeness (0–1)
+    sa_score: float | None = None  # Synthetic Accessibility (1=easy, 10=hard)
 
     # Lipinski pass (MW<500, LogP<5, HBD≤5, HBA≤10)
     @property
     def lipinski_pass(self) -> bool | None:
-        if None in (self.mw, self.logp, self.hbd, self.hba):
+        if self.mw is None or self.logp is None or self.hbd is None or self.hba is None:
             return None
-        return (
-            self.mw < 500
-            and self.logp < 5
-            and self.hbd <= 5
-            and self.hba <= 10
-        )
+        return self.mw < 500 and self.logp < 5 and self.hbd <= 5 and self.hba <= 10
 
 
 class MolecularEncoder:
@@ -107,7 +104,7 @@ class MolecularEncoder:
 
         if use_unimol:
             try:
-                from unimol_tools import UniMolRepr  # type: ignore[import]
+                from unimol_tools import UniMolRepr
 
                 self._unimol = UniMolRepr(data_type="molecule", remove_hs=True)
             except ImportError:
@@ -140,6 +137,7 @@ class MolecularEncoder:
         fp = AllChem.GetMorganFingerprintAsBitVect(mol, self.fp_radius, nBits=self.fp_bits)
         arr = np.zeros(self.fp_bits, dtype=np.float32)
         from rdkit.DataStructs import ConvertToNumpyArray
+
         ConvertToNumpyArray(fp, arr)
         return arr
 
@@ -148,7 +146,9 @@ class MolecularEncoder:
             result = self._unimol.get_repr([smiles], return_atomic_reprs=False)
             return np.array(result["cls_repr"][0], dtype=np.float32)
         except (RuntimeError, ValueError, KeyError) as exc:
-            logger.warning("Uni-Mol encoding failed for %r, falling back to Morgan: %s", smiles, exc)
+            logger.warning(
+                "Uni-Mol encoding failed for %r, falling back to Morgan: %s", smiles, exc
+            )
             return self._encode_morgan(smiles)
 
     # ------------------------------------------------------------------
@@ -196,9 +196,7 @@ class MolecularEncoder:
 
         conf = mol.GetConformer(best_cid)
         result.atomic_numbers = [atom.GetAtomicNum() for atom in mol.GetAtoms()]
-        result.coordinates = [
-            list(conf.GetAtomPosition(i)) for i in range(mol.GetNumAtoms())
-        ]
+        result.coordinates = [list(conf.GetAtomPosition(i)) for i in range(mol.GetNumAtoms())]
         result.energy_kcal = energies[0][0]
         result.success = True
         return result
@@ -231,6 +229,7 @@ class MolecularEncoder:
         # QED (built into RDKit >= 2020)
         try:
             from rdkit.Chem import QED
+
             desc.qed = QED.qed(mol)
         except ImportError:
             pass
@@ -239,9 +238,6 @@ class MolecularEncoder:
 
         # SA score (Ertl & Schuffenhauer) — available via rdkit.Contrib.SA_Score
         try:
-            from rdkit.Chem.rdMolDescriptors import CalcCrippenDescriptors  # noqa
-            # Try sascorer from RDKit contrib
-            import importlib
             sa_mod = importlib.import_module("rdkit.Contrib.SA_Score.sascorer")
             desc.sa_score = sa_mod.calculateScore(mol)
         except ImportError:
@@ -264,4 +260,5 @@ class MolecularEncoder:
         fp_a = AllChem.GetMorganFingerprintAsBitVect(mol_a, self.fp_radius, self.fp_bits)
         fp_b = AllChem.GetMorganFingerprintAsBitVect(mol_b, self.fp_radius, self.fp_bits)
         from rdkit.DataStructs import TanimotoSimilarity
+
         return float(TanimotoSimilarity(fp_a, fp_b))

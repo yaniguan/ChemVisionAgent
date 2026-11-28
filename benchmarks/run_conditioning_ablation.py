@@ -15,7 +15,6 @@ import json
 import logging
 import sys
 import time
-from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -47,8 +46,8 @@ EPOCHS = 40
 BATCH_SIZE = 64
 EMBED_DIM = 128
 N_LAYERS = 3
-N_GEN_PER_TARGET = 1       # molecules per target property vector
-N_TEST_TARGETS = 200        # number of test property vectors to condition on
+N_GEN_PER_TARGET = 1  # molecules per target property vector
+N_TEST_TARGETS = 200  # number of test property vectors to condition on
 
 # The ZINC250K dataset has 3 properties: LogP, QED, SAS
 COND_DIM = 3
@@ -135,10 +134,10 @@ def run_single(
     test_props: np.ndarray,
 ) -> dict:
     """Train one variant with one seed, generate, and evaluate."""
-    print(f"\n{'='*70}", flush=True)
+    print(f"\n{'=' * 70}", flush=True)
     print(f"  Variant: {variant_name} | Seed: {seed}", flush=True)
     print(f"  {variant_cfg.get('description', '')}", flush=True)
-    print(f"{'='*70}", flush=True)
+    print(f"{'=' * 70}", flush=True)
 
     config = SELFIESGenConfig(
         cond_dim=COND_DIM,
@@ -198,20 +197,24 @@ def run_single(
 
     # MOSES metrics
     moses = compute_moses_metrics(generated_smiles, training_smiles=train_smiles)
-    print(f"  MOSES: validity={moses.validity:.3f}, uniqueness={moses.uniqueness:.3f}, "
-          f"novelty={moses.novelty:.3f}, int_div={moses.int_div_1:.4f}, "
-          f"scaffold_div={moses.scaffold_diversity:.4f}, fcd={moses.fcd:.2f}",
-          flush=True)
+    print(
+        f"  MOSES: validity={moses.validity:.3f}, uniqueness={moses.uniqueness:.3f}, "
+        f"novelty={moses.novelty:.3f}, int_div={moses.int_div_1:.4f}, "
+        f"scaffold_div={moses.scaffold_diversity:.4f}, fcd={moses.fcd:.2f}",
+        flush=True,
+    )
 
     # Property alignment (QED is index 1 in [LogP, QED, SAS])
     target_qeds = target_props[:, 1]
     # Expand targets to match n_per_target
     expanded_target_qeds = np.repeat(target_qeds, N_GEN_PER_TARGET)
     prop_align = compute_property_alignment(generated_smiles, expanded_target_qeds)
-    print(f"  Property alignment: MAE={prop_align['qed_mae']:.4f}, "
-          f"Pearson={prop_align['qed_pearson']:.4f}, "
-          f"hit_rate={prop_align['qed_hit_rate']:.3f}",
-          flush=True)
+    print(
+        f"  Property alignment: MAE={prop_align['qed_mae']:.4f}, "
+        f"Pearson={prop_align['qed_pearson']:.4f}, "
+        f"hit_rate={prop_align['qed_hit_rate']:.3f}",
+        flush=True,
+    )
 
     return {
         "train_epochs": train_result.epochs,
@@ -235,7 +238,11 @@ def run_single(
 
 def aggregate_seeds(seed_results: dict[int, dict]) -> tuple[dict, dict]:
     """Compute mean and std across seeds for all numeric metrics."""
-    keys = [k for k in list(seed_results.values())[0] if isinstance(list(seed_results.values())[0][k], (int, float))]
+    keys = [
+        k
+        for k in list(seed_results.values())[0]
+        if isinstance(list(seed_results.values())[0][k], (int, float))
+    ]
     mean_dict = {}
     std_dict = {}
     for k in keys:
@@ -301,8 +308,11 @@ def main() -> None:
     print(f"Dataset: ZINC250K (max {MAX_MOLECULES} molecules)", flush=True)
     print(f"Variants: {list(VARIANTS.keys())}", flush=True)
     print(f"Seeds: {SEEDS}", flush=True)
-    print(f"Training: epochs={EPOCHS}, batch_size={BATCH_SIZE}, "
-          f"embed_dim={EMBED_DIM}, n_layers={N_LAYERS}", flush=True)
+    print(
+        f"Training: epochs={EPOCHS}, batch_size={BATCH_SIZE}, "
+        f"embed_dim={EMBED_DIM}, n_layers={N_LAYERS}",
+        flush=True,
+    )
     print("=" * 70, flush=True)
 
     # Load data
@@ -343,7 +353,7 @@ def main() -> None:
         }
 
     total_time = time.time() - total_start
-    print(f"\nTotal benchmark time: {total_time:.1f}s ({total_time/60:.1f} min)", flush=True)
+    print(f"\nTotal benchmark time: {total_time:.1f}s ({total_time / 60:.1f} min)", flush=True)
 
     # Print summary
     print_summary_table(all_results)

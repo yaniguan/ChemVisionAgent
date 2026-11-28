@@ -24,10 +24,10 @@ import numpy as np
 class CalibrationResult:
     """Output of calibration fitting."""
 
-    method: str                                # "isotonic" or "platt"
+    method: str  # "isotonic" or "platt"
     n_train_samples: int = 0
-    ece_before: float = 0.0                    # ECE on training set, before calibration
-    ece_after: float = 0.0                     # ECE on training set, after calibration
+    ece_before: float = 0.0  # ECE on training set, before calibration
+    ece_after: float = 0.0  # ECE on training set, after calibration
     improvement_pct: float = 0.0
     params: dict[str, float] = field(default_factory=dict)  # Platt: {a, b}
 
@@ -158,7 +158,7 @@ class ConfidenceCalibrator:
     def _apply_isotonic(self, conf: float) -> float:
         if self._iso_x is None or self._iso_y is None:
             return conf
-        idx = np.searchsorted(self._iso_x, conf, side="right") - 1
+        idx = int(np.searchsorted(self._iso_x, conf, side="right")) - 1
         idx = max(0, min(idx, len(self._iso_y) - 1))
         return float(np.clip(self._iso_y[idx], 0.0, 1.0))
 

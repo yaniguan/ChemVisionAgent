@@ -28,7 +28,9 @@ class SymmetryResult:
 
     space_group_number: int | None = None
     space_group_symbol: str = ""
-    crystal_system: str = ""          # cubic, hexagonal, trigonal, tetragonal, orthorhombic, monoclinic, triclinic
+    crystal_system: str = (
+        ""  # cubic, hexagonal, trigonal, tetragonal, orthorhombic, monoclinic, triclinic
+    )
     point_group: str = ""
     hall_symbol: str = ""
     wyckoff_letters: list[str] = field(default_factory=list)
@@ -48,8 +50,10 @@ class SymmetryResult:
 
 
 _CRYSTAL_SYSTEM: dict[str, str] = {
-    "1": "triclinic", "2": "triclinic",
-    "3": "monoclinic", **{str(i): "monoclinic" for i in range(3, 16)},
+    "1": "triclinic",
+    "2": "triclinic",
+    "3": "monoclinic",
+    **{str(i): "monoclinic" for i in range(3, 16)},
     **{str(i): "orthorhombic" for i in range(16, 75)},
     **{str(i): "tetragonal" for i in range(75, 143)},
     **{str(i): "trigonal" for i in range(143, 168)},
@@ -97,7 +101,7 @@ class CrystalSymmetryAnalyzer:
         atomic_numbers:
             Length-N list of atomic numbers (e.g. [22, 8, 8] for TiO2).
         """
-        cell = (
+        cell: Any = (
             np.array(lattice, dtype=float),
             np.array(positions, dtype=float),
             np.array(atomic_numbers, dtype=int),
@@ -116,14 +120,24 @@ class CrystalSymmetryAnalyzer:
             result.space_group_number = sgn
             result.crystal_system = _CRYSTAL_SYSTEM.get(str(sgn), "unknown")
 
-            sg_type = spglib.get_spacegroup_type(sgn)
-            if sg_type:
-                result.space_group_symbol = sg_type.get("international_short", "")
-                result.hall_symbol = sg_type.get("hall_symbol", "")
-                result.point_group = sg_type.get("pointgroup_international", "")
+            if hasattr(dataset, "international"):
+                result.space_group_symbol = str(dataset.international or "").strip()
+                result.hall_symbol = str(getattr(dataset, "hall", "") or "").strip()
+                result.point_group = str(getattr(dataset, "pointgroup", "") or "").strip()
+            else:
+                hall_num = int(dataset.get("hall_number", 0))
+                sg_type = spglib.get_spacegroup_type(hall_num) if hall_num > 0 else None
+                if sg_type is not None:
+                    result.space_group_symbol = str(
+                        getattr(sg_type, "international_short", "") or ""
+                    )
+                    result.hall_symbol = str(getattr(sg_type, "hall_symbol", "") or "")
+                    result.point_group = str(getattr(sg_type, "pointgroup_international", "") or "")
 
             if hasattr(dataset, "wyckoffs"):
-                result.wyckoff_letters = list(dataset.wyckoffs) if dataset.wyckoffs is not None else []
+                result.wyckoff_letters = (
+                    list(dataset.wyckoffs) if dataset.wyckoffs is not None else []
+                )
             if hasattr(dataset, "equivalent_atoms"):
                 result.equivalent_atoms = (
                     dataset.equivalent_atoms.tolist()
@@ -168,16 +182,22 @@ class CrystalSymmetryAnalyzer:
 
     @staticmethod
     def _params_to_matrix(
-        a: float, b: float, c: float,
-        alpha: float, beta: float, gamma: float,
+        a: float,
+        b: float,
+        c: float,
+        alpha: float,
+        beta: float,
+        gamma: float,
     ) -> np.ndarray:
         """Convert conventional lattice parameters to a 3×3 lattice matrix."""
         alpha_r, beta_r, gamma_r = map(math.radians, (alpha, beta, gamma))
         cx = math.cos(beta_r)
         cy = (math.cos(alpha_r) - math.cos(beta_r) * math.cos(gamma_r)) / math.sin(gamma_r)
         cz = math.sqrt(max(1.0 - cx**2 - cy**2, 0.0))
-        return np.array([
-            [a, 0.0, 0.0],
-            [b * math.cos(gamma_r), b * math.sin(gamma_r), 0.0],
-            [c * cx, c * cy, c * cz],
-        ])
+        return np.array(
+            [
+                [a, 0.0, 0.0],
+                [b * math.cos(gamma_r), b * math.sin(gamma_r), 0.0],
+                [c * cx, c * cy, c * cz],
+            ]
+        )

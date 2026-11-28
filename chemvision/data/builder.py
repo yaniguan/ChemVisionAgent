@@ -16,17 +16,15 @@ Flow
 
 from __future__ import annotations
 
-import random
 import logging
-
-logger = logging.getLogger(__name__)
+import random
 from pathlib import Path
 
 from chemvision.data.schema import DatasetConfig, ImageRecord
 
-_IMAGE_EXTENSIONS = frozenset(
-    {".png", ".jpg", ".jpeg", ".tiff", ".tif", ".bmp", ".webp", ".gif"}
-)
+logger = logging.getLogger(__name__)
+
+_IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".tiff", ".tif", ".bmp", ".webp", ".gif"})
 
 
 class DatasetBuilder:
@@ -84,9 +82,7 @@ class DatasetBuilder:
         # Filter by domain subdirectory if requested
         if self.config.domains:
             allowed = {d.value for d in self.config.domains}
-            all_paths = [
-                p for p in all_paths if any(part in allowed for part in p.parts)
-            ]
+            all_paths = [p for p in all_paths if any(part in allowed for part in p.parts)]
 
         return all_paths
 
@@ -188,13 +184,12 @@ class DatasetBuilder:
             from datasets import Dataset, DatasetDict
         except ImportError as exc:
             raise ImportError(
-                "datasets is required for HuggingFace format. "
-                "Install with: pip install datasets"
+                "datasets is required for HuggingFace format. Install with: pip install datasets"
             ) from exc
 
-        def _to_row(record: ImageRecord) -> dict:
+        def _to_row(record: ImageRecord) -> dict[str, object]:
             # model_dump(mode='json') coerces Path → str and Literal → str
-            row = record.model_dump(mode="json")
+            row: dict[str, object] = record.model_dump(mode="json")
             return row
 
         ds_dict = DatasetDict(

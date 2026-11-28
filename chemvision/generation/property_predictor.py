@@ -19,7 +19,6 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -34,21 +33,21 @@ class PropertyResult:
     mw: float | None = None
     logp: float | None = None
     tpsa: float | None = None
-    qed: float | None = None            # 0–1, higher = more drug-like
-    sa_score: float | None = None       # 1 (easy) – 10 (hard to synthesise)
+    qed: float | None = None  # 0–1, higher = more drug-like
+    sa_score: float | None = None  # 1 (easy) – 10 (hard to synthesise)
     hbd: int | None = None
     hba: int | None = None
     rotatable_bonds: int | None = None
 
     # --- MACE-MP-0 (optional, periodic / inorganic) ---
-    energy_ev: float | None = None      # potential energy in eV
+    energy_ev: float | None = None  # potential energy in eV
     forces_ev_ang: list[list[float]] | None = None  # forces per atom in eV/Å
 
     # --- derived scores ---
-    drug_score: float | None = None     # composite: QED * (1 - SA_score/10)
-    synthesisability: str = "unknown"   # easy / moderate / hard / very_hard
+    drug_score: float | None = None  # composite: QED * (1 - SA_score/10)
+    synthesisability: str = "unknown"  # easy / moderate / hard / very_hard
 
-    backend: str = "rdkit"              # which backend was used
+    backend: str = "rdkit"  # which backend was used
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -98,7 +97,9 @@ class PropertyPredictor:
         result = PropertyResult(smiles=smiles)
 
         if self._mace_calc is None:
-            result.warnings.append("MACE not available; install mace-torch for crystal property prediction")
+            result.warnings.append(
+                "MACE not available; install mace-torch for crystal property prediction"
+            )
             result.backend = "none"
             return result
 
@@ -133,8 +134,12 @@ class PropertyPredictor:
 
     def _rdkit_predict(self, smiles: str, result: PropertyResult) -> None:
         try:
+            import importlib
+
             from rdkit import Chem
-            from rdkit.Chem import Descriptors, QED, rdMolDescriptors
+            from rdkit.Chem import QED, Descriptors
+
+            rd_mol_desc = importlib.import_module("rdkit.Chem.rdMolDescriptors")
 
             mol = Chem.MolFromSmiles(smiles)
             if mol is None:
@@ -144,9 +149,9 @@ class PropertyPredictor:
             result.mw = Descriptors.MolWt(mol)
             result.logp = Descriptors.MolLogP(mol)
             result.tpsa = Descriptors.TPSA(mol)
-            result.hbd = rdMolDescriptors.CalcNumHBD(mol)
-            result.hba = rdMolDescriptors.CalcNumHBA(mol)
-            result.rotatable_bonds = rdMolDescriptors.CalcNumRotatableBonds(mol)
+            result.hbd = rd_mol_desc.CalcNumHBD(mol)
+            result.hba = rd_mol_desc.CalcNumHBA(mol)
+            result.rotatable_bonds = rd_mol_desc.CalcNumRotatableBonds(mol)
             result.qed = QED.qed(mol)
 
             # SA score
@@ -176,6 +181,7 @@ class PropertyPredictor:
     def _sa_score(mol: Any) -> float | None:
         try:
             import importlib
+
             sa = importlib.import_module("rdkit.Contrib.SA_Score.sascorer")
             return float(sa.calculateScore(mol))
         except ImportError:
@@ -184,12 +190,16 @@ class PropertyPredictor:
             logger.warning("SA score calculator raised ValueError: %s", exc)
         # Fallback: simple heuristic (ring count + stereocenters)
         try:
-            from rdkit.Chem import rdMolDescriptors
-            rings = rdMolDescriptors.CalcNumRings(mol)
-            stereo = len(rdMolDescriptors.CalcChiralCenters(mol, includeUnassigned=True))
+            import importlib
+
+            from rdkit import Chem
+
+            rd_mol_desc = importlib.import_module("rdkit.Chem.rdMolDescriptors")
+            rings = rd_mol_desc.CalcNumRings(mol)
+            stereo = len(Chem.FindMolChiralCenters(mol, includeUnassigned=True))
             # rough mapping: 0-2 rings + no stereo = easy
-            sa_approx = 1.0 + rings * 0.5 + stereo * 0.8
-            return min(sa_approx, 10.0)
+            sa_approx = 1.0 + float(rings) * 0.5 + float(stereo) * 0.8
+            return float(min(sa_approx, 10.0))
         except (ImportError, ValueError) as exc:
             logger.warning("SA score heuristic fallback failed: %s", exc)
             return None
@@ -200,9 +210,11 @@ class PropertyPredictor:
 
     def _try_load_mace(self, device: str) -> None:
         try:
-            from mace.calculators import mace_mp  # type: ignore[import]
+            from mace.calculators import mace_mp
 
-            self._mace_calc = mace_mp(model="small", dispersion=False, default_dtype="float32", device=device)
+            self._mace_calc = mace_mp(
+                model="small", dispersion=False, default_dtype="float32", device=device
+            )
         except ImportError:
             pass
         except RuntimeError as exc:

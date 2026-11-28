@@ -38,7 +38,6 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from rdkit import Chem
-from rdkit.Chem import AllChem, rdMolDescriptors
 
 logger = logging.getLogger(__name__)
 
@@ -47,13 +46,14 @@ logger = logging.getLogger(__name__)
 # Data structures
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class Objective:
     """One scalar objective in the multi-objective search."""
 
     name: str
     fn: Callable[[str], float]
-    direction: str = "max"   # "max" or "min"
+    direction: str = "max"  # "max" or "min"
 
     def evaluate(self, smiles: str) -> float:
         """Return a value where *higher is always better* for UCB."""
@@ -71,7 +71,7 @@ class Candidate:
 
     smiles: str
     scores: dict[str, float] = field(default_factory=dict)
-    pareto_rank: int = 0        # 0 = non-dominated (Pareto front)
+    pareto_rank: int = 0  # 0 = non-dominated (Pareto front)
 
     def dominates(self, other: "Candidate") -> bool:
         """Return True if self Pareto-dominates *other* (better in all, strictly better in ≥1).
@@ -93,74 +93,95 @@ class Candidate:
 # ---------------------------------------------------------------------------
 
 _ATOM_SUBSTITUTIONS: list[tuple[str, str]] = [
-    ("[c]", "[n]"), ("[n]", "[o]"), ("C", "N"), ("N", "O"),
-    ("CC", "CO"), ("c", "n"),
+    ("[c]", "[n]"),
+    ("[n]", "[o]"),
+    ("C", "N"),
+    ("N", "O"),
+    ("CC", "CO"),
+    ("c", "n"),
 ]
 
 _DRUG_FRAGMENTS: list[str] = [
-    "C(=O)N", "C(=O)O", "CN", "CF", "CCl", "CS", "CO",
-    "c1ccncc1", "c1ccccc1", "N1CCCC1", "C1CCCO1",
+    "C(=O)N",
+    "C(=O)O",
+    "CN",
+    "CF",
+    "CCl",
+    "CS",
+    "CO",
+    "c1ccncc1",
+    "c1ccccc1",
+    "N1CCCC1",
+    "C1CCCO1",
 ]
 
 
 def _mutate_smiles(smiles: str, rng: random.Random) -> list[str]:
-    """Generate a small set of SMILES neighbours via simple mutations."""
+    """Generate a small set of connected SMILES neighbours via atom/fragment edits."""
+    from rdkit import rdBase
+
     candidates: list[str] = []
 
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
-        return candidates
+    with rdBase.BlockLogs():
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None:
+            return candidates
 
-    # 1. Atom substitution on editable molecule
-    em = Chem.RWMol(mol)
-    for idx in range(mol.GetNumAtoms()):
-        atom = em.GetAtomWithIdx(idx)
-        orig_num = atom.GetAtomicNum()
-        for new_num in [6, 7, 8, 9, 16]:   # C, N, O, F, S
-            if new_num == orig_num:
-                continue
-            em2 = Chem.RWMol(em)
-            em2.GetAtomWithIdx(idx).SetAtomicNum(new_num)
-            try:
-                Chem.SanitizeMol(em2)
-                s = Chem.MolToSmiles(em2)
-                if s and Chem.MolFromSmiles(s) is not None:
-                    candidates.append(s)
-            except ValueError:
-                pass  # invalid chemistry from atom substitution — expected
-        if len(candidates) >= 8:
-            break
+        # 1. Atom substitution on editable molecule
+        em = Chem.RWMol(mol)
+        for idx in range(mol.GetNumAtoms()):
+            atom = em.GetAtomWithIdx(idx)
+            orig_num = atom.GetAtomicNum()
+            for new_num in [6, 7, 8, 9, 16]:  # C, N, O, F, S
+                if new_num == orig_num:
+                    continue
+                em2 = Chem.RWMol(em)
+                em2.GetAtomWithIdx(idx).SetAtomicNum(new_num)
+                try:
+                    Chem.SanitizeMol(em2)
+                    s = Chem.MolToSmiles(em2)
+                    if s and "." not in s and Chem.MolFromSmiles(s) is not None:
+                        candidates.append(s)
+                except ValueError:
+                    pass  # invalid chemistry from atom substitution — expected
+            if len(candidates) >= 8:
+                break
 
-    # 2. Fragment addition at a random attachment point
-    frag = rng.choice(_DRUG_FRAGMENTS)
-    for idx in range(mol.GetNumAtoms()):
-        atom = mol.GetAtomWithIdx(idx)
-        if atom.GetTotalNumHs() > 0:
-            combined = f"{smiles}.{frag}"
-            try:
-                joined = Chem.MolToSmiles(
-                    Chem.MolFromSmiles(combined)
-                )
-                if joined:
-                    candidates.append(joined)
-            except ValueError:
-                pass  # invalid fragment combination — expected
-            break
+        # 2. Covalent fragment attachment at an open-valence heavy atom
+        frag_smi = rng.choice(_DRUG_FRAGMENTS)
+        frag_mol = Chem.MolFromSmiles(frag_smi)
+        if frag_mol is not None:
+            frag_sites = [a.GetIdx() for a in frag_mol.GetAtoms() if a.GetTotalNumHs() > 0]
+            host_sites = [a.GetIdx() for a in mol.GetAtoms() if a.GetTotalNumHs() > 0]
+            if frag_sites and host_sites:
+                h_idx = rng.choice(host_sites)
+                f_idx = frag_sites[0]
+                combo = Chem.RWMol(Chem.CombineMols(mol, frag_mol))
+                combo.AddBond(h_idx, mol.GetNumAtoms() + f_idx, Chem.BondType.SINGLE)
+                try:
+                    Chem.SanitizeMol(combo)
+                    joined = Chem.MolToSmiles(combo)
+                    if joined and "." not in joined and Chem.MolFromSmiles(joined) is not None:
+                        candidates.append(joined)
+                except ValueError:
+                    pass
 
-    # Canonicalise and deduplicate
-    seen: set[str] = {smiles}
-    unique: list[str] = []
-    for c in candidates:
-        canon = Chem.MolToSmiles(Chem.MolFromSmiles(c)) if Chem.MolFromSmiles(c) else None
-        if canon and canon not in seen:
-            seen.add(canon)
-            unique.append(canon)
-    return unique
+        # Canonicalise and deduplicate
+        seen: set[str] = {smiles}
+        unique: list[str] = []
+        for c in candidates:
+            parsed = Chem.MolFromSmiles(c)
+            canon = Chem.MolToSmiles(parsed) if parsed is not None else None
+            if canon and canon not in seen:
+                seen.add(canon)
+                unique.append(canon)
+        return unique
 
 
 # ---------------------------------------------------------------------------
 # MCTS node
 # ---------------------------------------------------------------------------
+
 
 class _Node:
     """A MCTS tree node storing one SMILES string."""
@@ -196,6 +217,7 @@ class _Node:
 # ---------------------------------------------------------------------------
 # ParetoMCTS
 # ---------------------------------------------------------------------------
+
 
 class ParetoMCTS:
     """Multi-objective MCTS with Pareto-front selection.
@@ -323,11 +345,7 @@ class ParetoMCTS:
         ]
         # assign Pareto ranks (0 = non-dominated)
         for i, c in enumerate(candidates):
-            rank = sum(
-                1
-                for j, other in enumerate(candidates)
-                if i != j and other.dominates(c)
-            )
+            rank = sum(1 for j, other in enumerate(candidates) if i != j and other.dominates(c))
             c.pareto_rank = rank
 
         front = [c for c in candidates if c.pareto_rank == 0]

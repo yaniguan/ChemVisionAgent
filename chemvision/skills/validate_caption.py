@@ -7,7 +7,7 @@ from typing import Any
 from PIL.Image import Image
 
 from chemvision.skills._parse import extract_json, to_float, to_list, to_str
-from chemvision.skills.base import BaseSkill, SkillResult
+from chemvision.skills.base import BaseSkill
 from chemvision.skills.outputs import CaptionValidation
 
 _PROMPT_TEMPLATE = """\
@@ -74,9 +74,7 @@ class ValidateCaptionSkill(BaseSkill):
         data = extract_json(raw) or {}
 
         contradictions = [
-            to_str(item)
-            for item in to_list(data.get("contradictions"))
-            if item is not None
+            to_str(item) for item in to_list(data.get("contradictions")) if item is not None
         ]
 
         return CaptionValidation(

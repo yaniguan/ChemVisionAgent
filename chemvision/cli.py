@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 from pathlib import Path
 
 import typer
@@ -115,8 +114,7 @@ def reason(
                     report = event
                 elif isinstance(event, AgentStep):
                     console.print(
-                        f"[dim]{event.step_type.value.upper()}[/dim] "
-                        f"{event.content[:200]}"
+                        f"[dim]{event.step_type.value.upper()}[/dim] {event.content[:200]}"
                     )
             if report is None:
                 console.print("[red]Error:[/red] Agent did not produce a report.")
@@ -138,19 +136,16 @@ def reason(
                 f"[yellow]Warning:[/yellow] Low confidence "
                 f"(min={report.min_intermediate_confidence:.2f})"
             )
-        console.print(f"[dim]Steps: {report.num_steps} | "
-                       f"Tools: {len(report.tool_logs)}[/dim]")
+        console.print(f"[dim]Steps: {report.num_steps} | Tools: {len(report.tool_logs)}[/dim]")
     elif output == "markdown":
-        console.print(f"# ChemVision Analysis\n")
+        console.print("# ChemVision Analysis\n")
         console.print(f"**Question:** {report.question}\n")
         console.print(f"**Answer:** {report.final_answer}\n")
         if report.low_confidence_flag:
             console.print(
-                f"> **Warning:** Low confidence "
-                f"(min={report.min_intermediate_confidence:.2f})\n"
+                f"> **Warning:** Low confidence (min={report.min_intermediate_confidence:.2f})\n"
             )
-        console.print(f"**Steps:** {report.num_steps} | "
-                       f"**Tools:** {len(report.tool_logs)}\n")
+        console.print(f"**Steps:** {report.num_steps} | **Tools:** {len(report.tool_logs)}\n")
         if report.tool_logs:
             console.print("## Tool Calls\n")
             for log in report.tool_logs:
@@ -247,9 +242,7 @@ def evaluate(
         raise typer.Exit(1)
 
     # Load generated SMILES
-    gen_smiles = [
-        line.strip() for line in gen_path.read_text().splitlines() if line.strip()
-    ]
+    gen_smiles = [line.strip() for line in gen_path.read_text().splitlines() if line.strip()]
     if not gen_smiles:
         console.print("[red]Error:[/red] No SMILES found in the file.")
         raise typer.Exit(1)
@@ -281,8 +274,8 @@ def evaluate(
         console.print(metrics.summary())
     elif output == "markdown":
         console.print("# MOSES Metrics\n")
-        console.print(f"| Metric | Value |")
-        console.print(f"| --- | --- |")
+        console.print("| Metric | Value |")
+        console.print("| --- | --- |")
         console.print(f"| Validity | {metrics.validity:.1%} |")
         console.print(f"| Uniqueness | {metrics.uniqueness:.1%} |")
         console.print(f"| Novelty | {metrics.novelty:.1%} |")
@@ -375,7 +368,7 @@ def train(
         console.print(f"[red]Training failed:[/red] {exc}")
         raise typer.Exit(1)
 
-    console.print(f"[green]Training complete![/green]")
+    console.print("[green]Training complete![/green]")
     console.print(f"  Epochs:     {result.epochs}")
     console.print(f"  Final loss: {result.final_loss:.4f}")
     console.print(f"  Vocab size: {result.vocab_size}")

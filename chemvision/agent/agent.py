@@ -5,12 +5,9 @@ from __future__ import annotations
 import json
 import logging
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Generator, Union
 
 from PIL import Image
-
-logger = logging.getLogger(__name__)
 
 from chemvision.agent.adapter import AnthropicVisionFallback
 from chemvision.agent.config import AgentConfig
@@ -20,6 +17,8 @@ from chemvision.agent.tool_log import ToolCallLog
 from chemvision.agent.trace import AgentStep, AgentTrace, StepType
 from chemvision.skills.base import SkillResult
 from chemvision.skills.skill_registry import DEFAULT_REGISTRY, SkillRegistry
+
+logger = logging.getLogger(__name__)
 
 
 # Skill name in planner → registry name mapping
@@ -33,6 +32,8 @@ _PLANNER_TO_REGISTRY: dict[str, str] = {
     "extract_reaction": "extract_reaction",
     "analyze_microscopy": "analyze_microscopy",
     "identify_molecule": "molecular_structure",
+    "predict_properties": "property_prediction",
+    "property_prediction": "property_prediction",
 }
 
 
@@ -76,10 +77,15 @@ class ChemVisionAgent:
             return self._vision_model
 
         if self.config.model is not None:
-            # Load the configured local vision model
-            from chemvision.models.llava import LLaVAWrapper  # noqa: PLC0415
+            model_id = self.config.model.model_name_or_path.lower()
+            if "qwen" in model_id:
+                from chemvision.models.qwen_vl import QwenVLWrapper  # noqa: PLC0415
 
-            self._vision_model = LLaVAWrapper(self.config.model)
+                self._vision_model = QwenVLWrapper(self.config.model)
+            else:
+                from chemvision.models.llava import LLaVAWrapper  # noqa: PLC0415
+
+                self._vision_model = LLaVAWrapper(self.config.model)
             self._vision_model.load()
         else:
             # Fall back to Anthropic vision API
@@ -122,144 +128,16 @@ class ChemVisionAgent:
         AnalysisReport
             Synthesised answer with full tool call log and confidence flags.
         """
-        planner = self._get_planner()
-        vision_model = self._get_vision_model()
+        final_report: AnalysisReport | None = None
+        for event in self.run_stream(question=question, image_paths=image_paths):
+            if isinstance(event, AnalysisReport):
+                final_report = event
+            elif self.config.verbose:
+                logger.info("%s: %s", event.step_type.value.upper(), event.content[:200])
 
-        # Load images eagerly so skills can access them by index
-        images: list[Image.Image] = [
-            Image.open(p).convert("RGB") for p in image_paths
-        ]
-
-        trace = AgentTrace(
-            query=question,
-            image_paths=list(image_paths),
-        )
-        tool_logs: list[ToolCallLog] = []
-        messages = planner.build_initial_message(question, image_paths)
-
-        step_index = 0
-        final_answer: str = ""
-        available_skills = (
-            self.config.skill_names if self.config.skill_names else list(_PLANNER_TO_REGISTRY.keys())
-        )
-
-        for _iteration in range(self.config.max_steps):
-            # --- Thought: ask Claude what to do next --------------------
-            response = planner.plan(messages, available_skill_names=available_skills)
-
-            # Accumulate assistant message into history
-            messages.append(planner.assistant_message(response))
-
-            # Extended thinking blocks (if enabled)
-            thinking_text = planner.extract_thinking(response)
-            if thinking_text:
-                step_index += 1
-                thinking_step = AgentStep(
-                    step_index=step_index,
-                    step_type=StepType.THOUGHT,
-                    content=f"[Extended Thinking]\n{thinking_text}",
-                )
-                trace.append(thinking_step)
-                if self.config.verbose:
-                    logger.info("THINKING: %s", thinking_text[:200])
-
-            thought_text = planner.extract_text(response)
-            if thought_text:
-                step_index += 1
-                thought_step = AgentStep(
-                    step_index=step_index,
-                    step_type=StepType.THOUGHT,
-                    content=thought_text,
-                )
-                trace.append(thought_step)
-                if self.config.verbose:
-                    logger.info("THOUGHT: %s", thought_text)
-
-            # --- Action: parse tool calls --------------------------------
-            tool_calls = planner.extract_tool_calls(response)
-
-            if not tool_calls:
-                # Model stopped without calling a tool — treat as done
-                if not final_answer:
-                    final_answer = thought_text or "Unable to determine an answer."
-                break
-
-            all_done = False
-            tool_result_messages: list[dict[str, Any]] = []
-
-            for call in tool_calls:
-                tool_name: str = call["name"]
-                tool_input: dict[str, Any] = call.get("input") or {}
-                tool_id: str = call["id"]
-
-                step_index += 1
-                action_step = AgentStep(
-                    step_index=step_index,
-                    step_type=StepType.ACTION,
-                    content=json.dumps({"tool": tool_name, "input": tool_input}),
-                    skill_name=tool_name,
-                )
-                trace.append(action_step)
-                if self.config.verbose:
-                    logger.info("ACTION: %s(%s)", tool_name, tool_input)
-
-                # Handle final_answer pseudo-tool
-                if tool_name == "final_answer":
-                    final_answer = tool_input.get("answer", "")
-                    all_done = True
-                    observation = "Answer recorded."
-                    tool_result_messages.extend(
-                        planner.build_tool_result_message(tool_id, observation)
-                    )
-                    break
-
-                # --- Execute skill ----------------------------------------
-                observation, log = self._execute_skill(
-                    tool_name=tool_name,
-                    tool_input=tool_input,
-                    images=images,
-                    image_paths=image_paths,
-                    vision_model=vision_model,
-                )
-                tool_logs.append(log)
-
-                step_index += 1
-                obs_step = AgentStep(
-                    step_index=step_index,
-                    step_type=StepType.OBSERVATION,
-                    content=observation,
-                    skill_name=tool_name,
-                )
-                trace.append(obs_step)
-                if self.config.verbose:
-                    logger.info("OBSERVATION: %s", observation[:200])
-
-                tool_result_messages.extend(
-                    planner.build_tool_result_message(tool_id, observation)
-                )
-
-            # Append all tool results as a single batch
-            messages.extend(tool_result_messages)
-
-            if all_done:
-                break
-
-            # Stop early if model signals end_turn with no tool calls
-            if planner.is_final(response) and not tool_calls:
-                break
-
-        trace.final_answer = final_answer
-        trace.finished_at = datetime.now(timezone.utc)
-
-        return AnalysisReport.build(
-            question=question,
-            image_paths=list(image_paths),
-            final_answer=final_answer,
-            tool_logs=tool_logs,
-            num_steps=step_index,
-            confidence_threshold=self.config.confidence_threshold,
-            trace_steps=[s.model_dump(mode="json") for s in trace.steps],
-        )
+        if final_report is None:  # pragma: no cover
+            raise RuntimeError("ReAct stream completed without emitting an AnalysisReport.")
+        return final_report
 
     def run_stream(
         self,
@@ -282,9 +160,7 @@ class ChemVisionAgent:
         planner = self._get_planner()
         vision_model = self._get_vision_model()
 
-        images: list[Image.Image] = [
-            Image.open(p).convert("RGB") for p in image_paths
-        ]
+        images: list[Image.Image] = [Image.open(p).convert("RGB") for p in image_paths]
 
         trace = AgentTrace(query=question, image_paths=list(image_paths))
         tool_logs: list[ToolCallLog] = []
@@ -293,7 +169,9 @@ class ChemVisionAgent:
         step_index = 0
         final_answer: str = ""
         available_skills = (
-            self.config.skill_names if self.config.skill_names else list(_PLANNER_TO_REGISTRY.keys())
+            self.config.skill_names
+            if self.config.skill_names
+            else list(_PLANNER_TO_REGISTRY.keys())
         )
 
         for _iteration in range(self.config.max_steps):
@@ -375,9 +253,7 @@ class ChemVisionAgent:
                 trace.append(obs_step)
                 yield obs_step
 
-                tool_result_messages.extend(
-                    planner.build_tool_result_message(tool_id, observation)
-                )
+                tool_result_messages.extend(planner.build_tool_result_message(tool_id, observation))
 
             messages.extend(tool_result_messages)
 
@@ -432,9 +308,7 @@ class ChemVisionAgent:
 
         # Build kwargs for the skill
         kwargs: dict[str, Any] = {
-            k: v
-            for k, v in tool_input.items()
-            if k not in ("image_index", "image_indices")
+            k: v for k, v in tool_input.items() if k not in ("image_index", "image_indices")
         }
         if extra_images:
             kwargs["images"] = [primary_image] + extra_images
@@ -492,9 +366,7 @@ class ChemVisionAgent:
     def _format_observation(result: SkillResult) -> str:
         """Summarise a SkillResult as a text observation for the planner."""
         conf_str = (
-            f" (confidence: {result.confidence:.2f})"
-            if result.confidence is not None
-            else ""
+            f" (confidence: {result.confidence:.2f})" if result.confidence is not None else ""
         )
         summary_parts = [f"Skill '{result.skill_name}' result{conf_str}:"]
 

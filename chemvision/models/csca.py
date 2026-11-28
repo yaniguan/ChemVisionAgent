@@ -23,19 +23,18 @@ No images needed for the base model — image encoder added in Phase 2.
 
 from __future__ import annotations
 
-import math
 import logging
-
-logger = logging.getLogger(__name__)
 from dataclasses import dataclass, field
-from typing import Any
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 try:
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
+
     _HAS_TORCH = True
 except ImportError:
     _HAS_TORCH = False
@@ -45,11 +44,11 @@ except ImportError:
 class CSCAConfig:
     """Configuration for CSCA model."""
 
-    fp_dim: int = 2048              # Morgan fingerprint dimension
-    prop_dim: int = 8               # Number of property features
-    latent_dim: int = 128           # Shared latent space dimension
-    hidden_dim: int = 256           # MLP hidden layer size
-    temperature: float = 0.07      # InfoNCE temperature (CLIP default)
+    fp_dim: int = 2048  # Morgan fingerprint dimension
+    prop_dim: int = 8  # Number of property features
+    latent_dim: int = 128  # Shared latent space dimension
+    hidden_dim: int = 256  # MLP hidden layer size
+    temperature: float = 0.07  # InfoNCE temperature (CLIP default)
     dropout: float = 0.1
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
@@ -72,7 +71,9 @@ if _HAS_TORCH:
     class _MLP(nn.Module):
         """2-layer MLP with LayerNorm and dropout."""
 
-        def __init__(self, in_dim: int, hidden_dim: int, out_dim: int, dropout: float = 0.1) -> None:
+        def __init__(
+            self, in_dim: int, hidden_dim: int, out_dim: int, dropout: float = 0.1
+        ) -> None:
             super().__init__()
             self.net = nn.Sequential(
                 nn.Linear(in_dim, hidden_dim),
@@ -103,8 +104,12 @@ if _HAS_TORCH:
         def __init__(self, config: CSCAConfig) -> None:
             super().__init__()
             self.config = config
-            self.fp_encoder = _MLP(config.fp_dim, config.hidden_dim, config.latent_dim, config.dropout)
-            self.prop_encoder = _MLP(config.prop_dim, config.hidden_dim, config.latent_dim, config.dropout)
+            self.fp_encoder = _MLP(
+                config.fp_dim, config.hidden_dim, config.latent_dim, config.dropout
+            )
+            self.prop_encoder = _MLP(
+                config.prop_dim, config.hidden_dim, config.latent_dim, config.dropout
+            )
             self.logit_scale = nn.Parameter(torch.log(torch.tensor(1.0 / config.temperature)))
 
         def encode_fingerprint(self, fp: torch.Tensor) -> torch.Tensor:
@@ -241,7 +246,7 @@ class CSCATrainer:
             n_batches = 0
 
             for i in range(0, len(fp_train), batch_size):
-                idx = perm_t[i:i + batch_size]
+                idx = perm_t[i : i + batch_size]
                 if len(idx) < 4:  # need at least 4 for contrastive
                     continue
                 fp_batch = fp_train[idx]
@@ -273,7 +278,9 @@ class CSCATrainer:
 
         result.epochs = len(result.loss_history)
         result.final_loss = result.loss_history[-1] if result.loss_history else float("inf")
-        result.converged = result.final_loss < result.loss_history[0] * 0.5 if result.loss_history else False
+        result.converged = (
+            result.final_loss < result.loss_history[0] * 0.5 if result.loss_history else False
+        )
 
         # Validation: top-1 retrieval accuracy
         self.model.eval()
@@ -315,11 +322,11 @@ class CSCATrainer:
             c = torch.tensor(candidate_fps, dtype=torch.float32)
             sim = self.model.similarity(c, q).T  # (Q, N)
             topk = sim.topk(min(k, sim.shape[1]), dim=1)
-        return topk.indices.tolist()
+        return [[int(x) for x in row] for row in topk.indices.tolist()]
 
     def encode(self, fps: np.ndarray) -> np.ndarray:
         """Encode fingerprints to latent space (for downstream use)."""
         self.model.eval()
         with torch.no_grad():
             z = self.model.encode_fingerprint(torch.tensor(fps, dtype=torch.float32))
-        return z.numpy()
+        return np.asarray(z.numpy(), dtype=np.float32)
