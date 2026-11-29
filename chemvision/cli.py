@@ -374,7 +374,12 @@ def train(
     console.print(f"  Vocab size: {result.vocab_size}")
     console.print(f"  Converged:  {result.converged}")
 
-    # Save training info
+    # Save model checkpoint + training metadata
+    ckpt_path = out_path / "selfies_generator.pt"
+    if generator.model is not None and result.epochs > 0:
+        generator.save(ckpt_path)
+        console.print(f"[green]Model checkpoint saved to:[/green] {ckpt_path}")
+
     info = {
         "epochs": result.epochs,
         "final_loss": result.final_loss,
@@ -384,6 +389,8 @@ def train(
         "config": gen_config.__dict__,
         "dataset": dataset,
         "n_molecules": len(smiles_list),
+        "device": str(generator.device),
+        "checkpoint": str(ckpt_path) if ckpt_path.exists() else None,
     }
     info_path = out_path / "train_info.json"
     info_path.write_text(json.dumps(info, indent=2, default=str))

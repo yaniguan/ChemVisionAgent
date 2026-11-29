@@ -40,6 +40,7 @@ class FlowMatcherConfig:
     sigma_min: float = 1e-4  # minimum noise scale
     learning_rate: float = 5e-4
     seed: int = 42
+    device: str = "auto"
 
 
 @dataclass
@@ -126,9 +127,15 @@ if _HAS_TORCH:
 
         def __init__(self, config: FlowMatcherConfig | None = None) -> None:
             self.config = config or FlowMatcherConfig()
+            if self.config.device == "auto":
+                self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            else:
+                self.device = torch.device(self.config.device)
             torch.manual_seed(self.config.seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(self.config.seed)
             np.random.seed(self.config.seed)
-            self.net = _VectorFieldNet(self.config)
+            self.net = _VectorFieldNet(self.config).to(self.device)
             self.optimizer = torch.optim.AdamW(self.net.parameters(), lr=self.config.learning_rate)
             self._fp_mean: np.ndarray | None = None
             self._fp_std: np.ndarray | None = None
@@ -157,8 +164,14 @@ if _HAS_TORCH:
             self._cond_mean = conditions.mean(axis=0)
             self._cond_std = conditions.std(axis=0) + 1e-8
 
-            x1 = torch.tensor((fps - self._fp_mean) / self._fp_std, dtype=torch.float32)
-            c = torch.tensor((conditions - self._cond_mean) / self._cond_std, dtype=torch.float32)
+            x1 = torch.tensor(
+                (fps - self._fp_mean) / self._fp_std, dtype=torch.float32, device=self.device
+            )
+            c = torch.tensor(
+                (conditions - self._cond_mean) / self._cond_std,
+                dtype=torch.float32,
+                device=self.device,
+            )
 
             result = FlowMatcherTrainResult()
             best_loss = float("inf")
@@ -167,7 +180,7 @@ if _HAS_TORCH:
 
             self.net.train()
             for epoch in range(epochs):
-                perm = torch.randperm(len(x1))
+                perm = torch.randperm(len(x1), device=self.device)
                 epoch_loss = 0.0
                 n_batches = 0
 
@@ -180,7 +193,7 @@ if _HAS_TORCH:
                     B = len(x1_batch)
 
                     # Sample time uniformly
-                    t = torch.rand(B, 1)
+                    t = torch.rand(B, 1, device=self.device)
 
                     # Sample noise (source distribution)
                     x0 = torch.randn_like(x1_batch)
@@ -248,21 +261,21 @@ if _HAS_TORCH:
             """
             self.net.eval()
             c_norm = (target_conditions - self._cond_mean) / self._cond_std
-            c = torch.tensor(c_norm, dtype=torch.float32)
+            c = torch.tensor(c_norm, dtype=torch.float32, device=self.device)
             Q = len(c)
 
             # Start from noise
-            x = torch.randn(Q, self.config.fp_dim)
+            x = torch.randn(Q, self.config.fp_dim, device=self.device)
             dt = 1.0 / n_steps
 
             # Euler integration: dx/dt = v_theta(x, t, c)
             for step in range(n_steps):
-                t = torch.full((Q, 1), step * dt)
+                t = torch.full((Q, 1), step * dt, device=self.device)
                 v = self.net(x, t, c)
                 x = x + v * dt
 
             # Denormalise
-            x_np = x.numpy() * self._fp_std + self._fp_mean
+            x_np = x.cpu().numpy() * self._fp_std + self._fp_mean
 
             results: list[GeneratedMolecule] = []
             for i in range(Q):

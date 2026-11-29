@@ -28,7 +28,8 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -122,6 +123,7 @@ class SELFIESGenConfig:
     prop_loss_weight: float = 0.1  # auxiliary property prediction loss weight
     guidance_scale: float = 1.5  # classifier-free guidance scale (0.0 = disabled)
     cfg_drop_prob: float = 0.1  # conditioning drop probability for CFG training
+    device: str = "auto"  # 'auto' -> 'cuda' if available else 'cpu'
 
 
 @dataclass
@@ -296,13 +298,52 @@ if _HAS_TORCH:
 
         def __init__(self, config: SELFIESGenConfig | None = None) -> None:
             self.config = config or SELFIESGenConfig()
+            if self.config.device == "auto":
+                self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            else:
+                self.device = torch.device(self.config.device)
             torch.manual_seed(self.config.seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(self.config.seed)
             np.random.seed(self.config.seed)
             self.vocab: dict[str, int] = {}
             self.inv_vocab: dict[int, str] = {}
             self.model: _SELFIESTransformer | None = None
             self._cond_mean: np.ndarray | None = None
             self._cond_std: np.ndarray | None = None
+
+        def save(self, path: str | Path) -> None:
+            """Save trained generator checkpoint (weights, vocabulary, normalisation)."""
+            if self.model is None or self._cond_mean is None or self._cond_std is None:
+                raise RuntimeError("Cannot save an untrained SELFIESGenerator.")
+            ckpt_path = Path(path)
+            ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+            torch.save(
+                {
+                    "config": asdict(self.config),
+                    "vocab": self.vocab,
+                    "cond_mean": self._cond_mean,
+                    "cond_std": self._cond_std,
+                    "state_dict": self.model.state_dict(),
+                },
+                ckpt_path,
+            )
+
+        @classmethod
+        def load(cls, path: str | Path, device: str = "auto") -> SELFIESGenerator:
+            """Load a trained SELFIESGenerator checkpoint."""
+            ckpt = torch.load(Path(path), map_location="cpu", weights_only=False)
+            cfg_dict = dict(ckpt["config"])
+            cfg_dict["device"] = device
+            gen = cls(SELFIESGenConfig(**cfg_dict))
+            gen.vocab = dict(ckpt["vocab"])
+            gen.inv_vocab = {v: k for k, v in gen.vocab.items()}
+            gen._cond_mean = np.asarray(ckpt["cond_mean"], dtype=np.float32)
+            gen._cond_std = np.asarray(ckpt["cond_std"], dtype=np.float32)
+            gen.model = _SELFIESTransformer(len(gen.vocab), gen.config).to(gen.device)
+            gen.model.load_state_dict(ckpt["state_dict"])
+            gen.model.eval()
+            return gen
 
         def train(
             self,
@@ -367,14 +408,14 @@ if _HAS_TORCH:
                 logger.warning("Too few valid SELFIES sequences (%d)", len(sequences))
                 return result
 
-            tokens_tensor = torch.tensor(sequences, dtype=torch.long)
+            tokens_tensor = torch.tensor(sequences, dtype=torch.long, device=self.device)
             self._cond_mean = np.mean(valid_props, axis=0)
             self._cond_std = np.std(valid_props, axis=0) + 1e-8
             props_norm = (np.array(valid_props) - self._cond_mean) / self._cond_std
-            cond_tensor = torch.tensor(props_norm, dtype=torch.float32)
+            cond_tensor = torch.tensor(props_norm, dtype=torch.float32, device=self.device)
 
             # Build model
-            self.model = _SELFIESTransformer(len(self.vocab), self.config)
+            self.model = _SELFIESTransformer(len(self.vocab), self.config).to(self.device)
             optimizer = torch.optim.AdamW(self.model.parameters(), lr=self.config.learning_rate)
 
             best_loss = float("inf")
@@ -383,7 +424,7 @@ if _HAS_TORCH:
 
             self.model.train()
             for epoch in range(epochs):
-                perm = torch.randperm(len(tokens_tensor))
+                perm = torch.randperm(len(tokens_tensor), device=self.device)
                 epoch_loss = 0.0
                 epoch_prop_loss = 0.0
                 n_batches = 0
@@ -395,7 +436,9 @@ if _HAS_TORCH:
 
                     # Classifier-free guidance: randomly drop conditioning
                     if cfg_drop > 0.0:
-                        drop_mask = (torch.rand(cond.size(0), 1) < cfg_drop).float().to(cond.device)
+                        drop_mask = (
+                            torch.rand(cond.size(0), 1, device=self.device) < cfg_drop
+                        ).float()
                         cond = cond * (1.0 - drop_mask)
 
                     # Input: all tokens except last; Target: all tokens except first
@@ -493,7 +536,7 @@ if _HAS_TORCH:
             # Validate target_properties shape
             if target_properties.ndim == 1:
                 target_properties = target_properties.reshape(1, -1)
-            if target_properties.shape[0] == 0:
+            if target_properties.shape[0] == 0 or n_per_target <= 0:
                 return []
             if target_properties.shape[1] != self.config.cond_dim:
                 raise ValueError(
@@ -509,62 +552,73 @@ if _HAS_TORCH:
             eos_id = self.vocab[_EOS]
 
             props_norm = (target_properties - self._cond_mean) / self._cond_std
+            cond_all = np.repeat(props_norm, n_per_target, axis=0)
+            raw_all = np.repeat(target_properties, n_per_target, axis=0)
+
             results: list[GenerationResult] = []
+            decode_batch = 256
 
-            for prop_vec, prop_raw in zip(props_norm, target_properties):
-                cond = torch.tensor(prop_vec, dtype=torch.float32).unsqueeze(0)
-                uncond = torch.zeros_like(cond)  # unconditional = zero conditioning
+            for start in range(0, len(cond_all), decode_batch):
+                end = min(start + decode_batch, len(cond_all))
+                B = end - start
+                cond = torch.tensor(cond_all[start:end], dtype=torch.float32, device=self.device)
+                uncond = torch.zeros_like(cond)
+                inp = torch.full((B, 1), bos_id, dtype=torch.long, device=self.device)
+                finished = torch.zeros(B, dtype=torch.bool, device=self.device)
 
-                for _ in range(n_per_target):
-                    generated_ids = [bos_id]
+                for _step in range(self.config.max_len - 1):
+                    if bool(finished.all()):
+                        break
 
-                    for step in range(self.config.max_len - 1):
-                        inp = torch.tensor([generated_ids], dtype=torch.long)
-                        cond_logits = self.model.forward_logits_only(inp, cond)
-                        next_logits = cond_logits[0, -1, :]
+                    if use_cfg:
+                        inp_cat = torch.cat([inp, inp], dim=0)
+                        cond_cat = torch.cat([cond, uncond], dim=0)
+                        logits_cat = self.model.forward_logits_only(inp_cat, cond_cat)
+                        cond_logits, uncond_logits = logits_cat.chunk(2, dim=0)
+                        next_logits = (1.0 + gs) * cond_logits[:, -1, :] - gs * uncond_logits[
+                            :, -1, :
+                        ]
+                    else:
+                        next_logits = self.model.forward_logits_only(inp, cond)[:, -1, :]
 
-                        # Classifier-free guidance
-                        if use_cfg:
-                            uncond_logits = self.model.forward_logits_only(inp, uncond)
-                            next_logits = (1.0 + gs) * next_logits - gs * uncond_logits[0, -1, :]
+                    next_logits = next_logits / temp
 
-                        next_logits = next_logits / temp
+                    # Top-k filtering (batched)
+                    if top_k > 0:
+                        k_eff = min(top_k, next_logits.size(-1))
+                        topk_vals, _ = torch.topk(next_logits, k_eff, dim=-1)
+                        thresh = topk_vals[:, -1:].expand_as(next_logits)
+                        next_logits = next_logits.masked_fill(next_logits < thresh, float("-inf"))
 
-                        # Top-k filtering
-                        if top_k > 0:
-                            topk_vals, _ = torch.topk(next_logits, min(top_k, next_logits.size(-1)))
-                            next_logits[next_logits < topk_vals[-1]] = float("-inf")
+                    # Nucleus (top-p) sampling (batched)
+                    if top_p < 1.0:
+                        sorted_logits, sorted_idx = torch.sort(next_logits, dim=-1, descending=True)
+                        sorted_probs = F.softmax(sorted_logits, dim=-1)
+                        cumulative_probs = torch.cumsum(sorted_probs, dim=-1)
+                        mask = (cumulative_probs - sorted_probs) >= top_p
+                        mask[:, 0] = False
+                        sorted_logits = sorted_logits.masked_fill(mask, float("-inf"))
+                        next_logits = torch.zeros_like(next_logits).scatter(
+                            1, sorted_idx, sorted_logits
+                        )
 
-                        # Nucleus (top-p) sampling
-                        if top_p < 1.0:
-                            sorted_logits, sorted_idx = torch.sort(next_logits, descending=True)
-                            cumulative_probs = torch.cumsum(
-                                F.softmax(sorted_logits, dim=-1), dim=-1
-                            )
-                            # Remove tokens with cumulative prob above threshold
-                            mask = cumulative_probs - F.softmax(sorted_logits, dim=-1) >= top_p
-                            sorted_logits[mask] = float("-inf")
-                            # Scatter back
-                            next_logits = torch.zeros_like(next_logits).scatter(
-                                0, sorted_idx, sorted_logits
-                            )
+                    probs = F.softmax(next_logits, dim=-1)
+                    next_ids = torch.multinomial(probs, 1).squeeze(-1)
+                    next_ids = torch.where(finished, torch.full_like(next_ids, pad_id), next_ids)
+                    finished = finished | (next_ids == eos_id)
+                    inp = torch.cat([inp, next_ids.unsqueeze(1)], dim=1)
 
-                        probs = F.softmax(next_logits, dim=-1)
-                        next_id = torch.multinomial(probs, 1).item()
-
-                        if next_id == eos_id:
+                seqs_cpu = inp.cpu().tolist()
+                for row_idx, seq in enumerate(seqs_cpu):
+                    prop_raw = raw_all[start + row_idx]
+                    selfies_tokens: list[str] = []
+                    for tid in seq[1:]:
+                        if tid == eos_id:
                             break
-                        generated_ids.append(next_id)
-
-                    # Decode tokens to SELFIES string
-                    selfies_tokens = [
-                        self.inv_vocab.get(tid, "")
-                        for tid in generated_ids[1:]  # skip BOS
-                        if tid not in (pad_id, bos_id, eos_id)
-                    ]
+                        if tid not in (pad_id, bos_id):
+                            selfies_tokens.append(self.inv_vocab.get(tid, ""))
                     selfies_str = "".join(selfies_tokens)
                     smiles = selfies_tokens_to_smiles(selfies_tokens)
-
                     results.append(
                         GenerationResult(
                             smiles=smiles,

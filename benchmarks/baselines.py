@@ -148,10 +148,11 @@ class CharRNNBaseline:
             ids += [pad_id] * (max_len - len(ids))
             sequences.append(ids)
 
-        tokens_tensor = torch.tensor(sequences, dtype=torch.long)
+        dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        tokens_tensor = torch.tensor(sequences, dtype=torch.long, device=dev)
 
         # Build LSTM model
-        model = _CharLSTM(vocab_size, self.hidden_dim, self.n_layers, self.dropout)
+        model = _CharLSTM(vocab_size, self.hidden_dim, self.n_layers, self.dropout).to(dev)
         optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
         model.train()
@@ -160,7 +161,7 @@ class CharRNNBaseline:
         wait = 0
 
         for epoch in range(epochs):
-            perm = torch.randperm(len(tokens_tensor))
+            perm = torch.randperm(len(tokens_tensor), device=dev)
             epoch_loss = 0.0
             n_batches = 0
 
@@ -250,6 +251,7 @@ class CharRNNBaseline:
     def _generate_torch(self, n: int, temperature: float, max_len: int) -> list[str]:
         """Generate SMILES using the trained LSTM."""
         self._model.eval()
+        dev = next(self._model.parameters()).device
         bos_id = self.vocab[self._BOS]
         eos_id = self.vocab[self._EOS]
         pad_id = self.vocab[self._PAD]
@@ -260,7 +262,7 @@ class CharRNNBaseline:
             hidden = None
 
             for _ in range(max_len - 1):
-                inp = torch.tensor([[generated_ids[-1]]], dtype=torch.long)
+                inp = torch.tensor([[generated_ids[-1]]], dtype=torch.long, device=dev)
                 logits, hidden = self._model.step(inp, hidden)
                 next_logits = logits[0, 0, :] / max(temperature, 1e-8)
 

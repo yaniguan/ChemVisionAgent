@@ -37,6 +37,8 @@ OUT = Path(__file__).resolve().parent / "results"
 OUT.mkdir(exist_ok=True)
 FIG = OUT / "figures"
 FIG.mkdir(exist_ok=True)
+CKPT = Path(__file__).resolve().parent.parent / "checkpoints"
+CKPT.mkdir(exist_ok=True)
 
 
 def save_fig(name: str) -> None:
@@ -195,9 +197,11 @@ train_result = generator.train(
     verbose=True,
 )
 train_time = time.perf_counter() - t0
-print(f"\nTraining: {train_result.epochs} epochs in {train_time:.1f}s")
+generator.save(CKPT / "selfies_gen_zinc250k.pt")
+print(f"\nTraining: {train_result.epochs} epochs in {train_time:.1f}s (device={generator.device})")
 print(f"  Final loss: {train_result.final_loss:.4f}")
 print(f"  Vocab size: {train_result.vocab_size}")
+print(f"  Saved checkpoint: {CKPT / 'selfies_gen_zinc250k.pt'}")
 
 # Loss curve
 fig, ax = plt.subplots(figsize=(9, 4))
@@ -374,13 +378,85 @@ print("=" * 70)
 print("PHASE 6: GNN ENCODER COMPARISON (GIN vs SchNet vs Morgan FP)")
 print("=" * 70)
 
-from chemvision.models.gnn import GINEncoder, SchNetEncoder
+import torch
+from torch import nn
+
+from chemvision.models.gnn import GINEncoder, SchNetEncoder, batch_graphs, smiles_to_graph
 from chemvision.models.mol_encoder import MolecularEncoder
 
-enc_subset = min(2000, len(train_smiles))
+gnn_device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+enc_subset = min(5000, len(train_smiles))
 enc_smiles = train_smiles[:enc_subset]
+enc_props = train_full_props[:enc_subset]
+test_enc_smiles = test_smiles[:400]
+test_enc_props = test_full_props[:400]
 
 encoder_results: dict[str, dict] = {}
+
+
+def _train_gnn_encoder(
+    encoder: nn.Module,
+    name: str,
+    smiles_tr: list[str],
+    props_tr: np.ndarray,
+    epochs: int = 30,
+    batch_size: int = 128,
+) -> tuple[float, float]:
+    """Train a GNN encoder + linear head supervised on normalized 6-dim properties."""
+    t_start = time.perf_counter()
+    graphs_valid: list[tuple[dict, np.ndarray]] = []
+    p_mean = props_tr.mean(axis=0)
+    p_std = props_tr.std(axis=0) + 1e-8
+    props_norm = (props_tr - p_mean) / p_std
+    for smi, pv in zip(smiles_tr, props_norm):
+        g = smiles_to_graph(smi)
+        if g is not None:
+            graphs_valid.append((g, pv))
+
+    encoder = encoder.to(gnn_device)
+    head = nn.Linear(128, props_tr.shape[1]).to(gnn_device)
+    opt = torch.optim.AdamW(list(encoder.parameters()) + list(head.parameters()), lr=1e-3)
+    encoder.train()
+    head.train()
+    rng_idx = np.random.RandomState(42)
+    final_mse = float("inf")
+    for _ep in range(epochs):
+        perm = rng_idx.permutation(len(graphs_valid))
+        ep_loss = 0.0
+        n_b = 0
+        for s in range(0, len(perm), batch_size):
+            batch_items = [graphs_valid[k] for k in perm[s : s + batch_size]]
+            if len(batch_items) < 2:
+                continue
+            bg = batch_graphs([item[0] for item in batch_items])
+            y = torch.tensor(
+                np.array([item[1] for item in batch_items], dtype=np.float32), device=gnn_device
+            )
+            x = torch.tensor(bg["x"], device=gnn_device)
+            ei = torch.tensor(bg["edge_index"], device=gnn_device)
+            b = torch.tensor(bg["batch"], device=gnn_device)
+            ea = (
+                torch.tensor(bg["edge_attr"], device=gnn_device)
+                if bg["edge_attr"].size > 0
+                else None
+            )
+            emb = encoder(x, ei, b, edge_attr=ea)
+            pred = head(emb)
+            loss = nn.functional.mse_loss(pred, y)
+            opt.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(encoder.parameters(), 1.0)
+            opt.step()
+            ep_loss += loss.item()
+            n_b += 1
+        final_mse = ep_loss / max(n_b, 1)
+    train_sec = time.perf_counter() - t_start
+    print(
+        f"    [{name}] Supervised training ({epochs} ep on {gnn_device}): "
+        f"mse={final_mse:.4f} in {train_sec:.1f}s"
+    )
+    return final_mse, train_sec
+
 
 # Morgan FP baseline
 print("  Morgan FP (2048-dim)...")
@@ -395,39 +471,43 @@ encoder_results["Morgan FP (2048)"] = {
     "mean_norm": float(np.linalg.norm(morgan_embs, axis=1).mean()),
 }
 
-# GIN
-print("  GIN (128-dim)...")
+# GIN (supervised GPU training + encoding)
+print("  GIN (128-dim, supervised training)...")
+gin = GINEncoder(embed_dim=128, n_layers=3).to(gnn_device)
+gin_mse, gin_train_s = _train_gnn_encoder(gin, "GIN", enc_smiles, enc_props, epochs=30)
+torch.save(gin.state_dict(), CKPT / "gin_zinc250k.pt")
 t0 = time.perf_counter()
-gin = GINEncoder(embed_dim=128, n_layers=3)
 gin_embs = gin.encode_smiles_batch(enc_smiles)
 gin_time = time.perf_counter() - t0
-print(f"    Shape: {gin_embs.shape}, time: {gin_time:.1f}s")
+print(f"    Shape: {gin_embs.shape}, encode time: {gin_time:.1f}s")
 encoder_results["GIN (128)"] = {
     "dim": 128,
     "time_s": gin_time,
+    "train_time_s": gin_train_s,
+    "train_mse": gin_mse,
     "mean_norm": float(np.linalg.norm(gin_embs, axis=1).mean()),
 }
 
-# SchNet
-print("  SchNet (128-dim)...")
+# SchNet (supervised GPU training + encoding)
+print("  SchNet (128-dim, supervised training)...")
+schnet = SchNetEncoder(embed_dim=128, n_layers=3).to(gnn_device)
+schnet_mse, schnet_train_s = _train_gnn_encoder(schnet, "SchNet", enc_smiles, enc_props, epochs=30)
+torch.save(schnet.state_dict(), CKPT / "schnet_zinc250k.pt")
 t0 = time.perf_counter()
-schnet = SchNetEncoder(embed_dim=128, n_layers=3)
 schnet_embs = schnet.encode_smiles_batch(enc_smiles)
 schnet_time = time.perf_counter() - t0
-print(f"    Shape: {schnet_embs.shape}, time: {schnet_time:.1f}s")
+print(f"    Shape: {schnet_embs.shape}, encode time: {schnet_time:.1f}s")
 encoder_results["SchNet (128)"] = {
     "dim": 128,
     "time_s": schnet_time,
+    "train_time_s": schnet_train_s,
+    "train_mse": schnet_mse,
     "mean_norm": float(np.linalg.norm(schnet_embs, axis=1).mean()),
 }
 
 # Measure embedding quality via kNN property prediction
 from sklearn.metrics import mean_absolute_error
 from sklearn.neighbors import KNeighborsRegressor
-
-enc_props = train_full_props[:enc_subset]
-test_enc_smiles = test_smiles[:200]
-test_enc_props = test_full_props[:200]
 
 print("\n  kNN Property Prediction (MAE on QED):")
 for enc_name, embs, enc_fn in [
@@ -440,6 +520,7 @@ for enc_name, embs, enc_fn in [
     pred_qed = knn.predict(test_embs)
     mae = mean_absolute_error(test_enc_props[:, 4], pred_qed)
     encoder_results[f"{enc_name} (kNN QED MAE)"] = mae
+    encoder_results[f"{enc_name} ({embs.shape[1]})"]["knn_qed_mae"] = float(mae)
     print(f"    {enc_name:20s} MAE={mae:.4f}")
 print()
 

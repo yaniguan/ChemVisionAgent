@@ -3,29 +3,21 @@
 
 Usage
 -----
-python scripts/train_lora.py --config configs/lora_train.yaml
+python scripts/train_lora.py --config configs/lora_qwen2vl.yaml --no_merge
 python scripts/train_lora.py --config configs/lora_train.yaml \\
     --resume_from checkpoints/lora-v1/checkpoint-500
-
-The script:
-  1. Loads the YAML training config.
-  2. Initialises Weights & Biases (silently disabled if wandb is not installed).
-  3. Builds a PeftConfig from the YAML fields.
-  4. Loads train / val splits from JSONL files produced by DatasetBuilder.
-  5. Runs LoRA fine-tuning via PeftFineTuner.
-  6. Merges LoRA weights into the base model and saves the result.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
-# ---------------------------------------------------------------------------
-# Argument parsing
-# ---------------------------------------------------------------------------
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
 
 
 def _parse_args() -> argparse.Namespace:
@@ -44,12 +36,12 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Path to a Trainer checkpoint directory to resume training from.",
     )
+    parser.add_argument(
+        "--no_merge",
+        action="store_true",
+        help="Save LoRA adapter weights only without exporting a full merged base model.",
+    )
     return parser.parse_args()
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
@@ -58,11 +50,15 @@ def _load_yaml(path: Path) -> dict[str, Any]:
     except ImportError as exc:
         raise ImportError("pyyaml is required. Install with: pip install pyyaml") from exc
     with open(path) as fh:
-        return yaml.safe_load(fh)
+        data = yaml.safe_load(fh)
+    return dict(data) if isinstance(data, dict) else {}
 
 
 def _init_wandb(cfg: dict[str, Any]) -> None:
-    """Initialise W&B run, or disable W&B silently if the package is absent."""
+    """Initialise W&B run, or disable W&B silently if absent or disabled."""
+    if os.environ.get("WANDB_DISABLED", "").lower() in {"1", "true", "yes"}:
+        print("[train_lora] WANDB_DISABLED is set — W&B logging disabled.")
+        return
     try:
         import wandb
     except ImportError:
@@ -87,21 +83,16 @@ def _load_records(dataset_dir: Path, split: str) -> list[Any]:
     if not jsonl_path.exists():
         raise FileNotFoundError(
             f"Dataset split not found: {jsonl_path}\n"
-            "Run DatasetBuilder first to generate the JSONL files."
+            "Run `python scripts/build_vlm_dataset.py` first to generate the JSONL files."
         )
 
     records: list[ImageRecord] = []
-    with open(jsonl_path) as fh:
+    with open(jsonl_path, encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
             if line:
                 records.append(ImageRecord.model_validate_json(line))
     return records
-
-
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
 
 
 def main() -> None:
@@ -111,7 +102,6 @@ def main() -> None:
 
     _init_wandb(cfg)
 
-    # Build typed config objects from the flat YAML dict
     from chemvision.models.config import ModelConfig, PeftConfig
 
     base_model_cfg = ModelConfig(**cfg["base_model"])
@@ -128,7 +118,6 @@ def main() -> None:
         learning_rate=float(cfg.get("learning_rate", 2e-4)),
     )
 
-    # Load dataset
     dataset_dir = Path(cfg.get("dataset_dir", "data/processed"))
     train_split = cfg.get("train_split", "train")
     val_split = cfg.get("val_split", "val")
@@ -138,22 +127,28 @@ def main() -> None:
     val_records = _load_records(dataset_dir, val_split)
     print(f"[train_lora] Train: {len(train_records)} samples | Val: {len(val_records)} samples")
 
-    # Fine-tune
     from chemvision.models.finetuner import PeftFineTuner
 
     tuner = PeftFineTuner(peft_cfg)
+    if args.resume_from:
+        print(f"[train_lora] Resuming from checkpoint: {args.resume_from}")
 
-    resume_from = args.resume_from
-    if resume_from:
-        print(f"[train_lora] Resuming from checkpoint: {resume_from}")
+    metrics = tuner.train(
+        train_records,
+        val_records,
+        resume_from_checkpoint=args.resume_from,
+    )
+    print(
+        f"[train_lora] Training complete! "
+        f"Baseline eval_loss={metrics['baseline_eval_loss']:.4f} -> "
+        f"Final eval_loss={metrics['final_eval_loss']:.4f} | "
+        f"Saved adapter to: {peft_cfg.output_dir}"
+    )
 
-    tuner.train(train_records, val_records)
-    print(f"[train_lora] Training complete. Checkpoint saved to: {peft_cfg.output_dir}")
-
-    # Merge LoRA weights into the base model
-    merged_path = str(Path(peft_cfg.output_dir) / "merged")
-    print(f"[train_lora] Merging LoRA weights → {merged_path} …")
-    tuner.merge_and_export(merged_path)
+    if not args.no_merge and cfg.get("merge_weights", True):
+        merged_path = str(Path(peft_cfg.output_dir) / "merged")
+        print(f"[train_lora] Merging LoRA weights → {merged_path} …")
+        tuner.merge_and_export(merged_path)
     print("[train_lora] Done.")
 
 

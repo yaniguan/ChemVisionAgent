@@ -24,7 +24,8 @@ No images needed for the base model — image encoder added in Phase 2.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 import numpy as np
 
@@ -53,6 +54,7 @@ class CSCAConfig:
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
     seed: int = 42
+    device: str = "auto"
 
 
 @dataclass
@@ -179,17 +181,52 @@ class CSCATrainer:
         if not _HAS_TORCH:
             raise ImportError("CSCATrainer requires PyTorch")
         self.config = config or CSCAConfig()
+        if self.config.device == "auto":
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        else:
+            self.device = torch.device(self.config.device)
         self._seed()
-        self.model = CSCAModel(self.config)
+        self.model = CSCAModel(self.config).to(self.device)
         self.optimizer = torch.optim.AdamW(
             self.model.parameters(),
             lr=self.config.learning_rate,
             weight_decay=self.config.weight_decay,
         )
+        self._prop_mean: np.ndarray = np.zeros(self.config.prop_dim, dtype=np.float32)
+        self._prop_std: np.ndarray = np.ones(self.config.prop_dim, dtype=np.float32)
 
     def _seed(self) -> None:
         torch.manual_seed(self.config.seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(self.config.seed)
         np.random.seed(self.config.seed)
+
+    def save(self, path: str | Path) -> None:
+        """Save trained CSCA checkpoint."""
+        ckpt_path = Path(path)
+        ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            {
+                "config": asdict(self.config),
+                "prop_mean": self._prop_mean,
+                "prop_std": self._prop_std,
+                "state_dict": self.model.state_dict(),
+            },
+            ckpt_path,
+        )
+
+    @classmethod
+    def load(cls, path: str | Path, device: str = "auto") -> CSCATrainer:
+        """Load trained CSCA checkpoint."""
+        ckpt = torch.load(Path(path), map_location="cpu", weights_only=False)
+        cfg_dict = dict(ckpt["config"])
+        cfg_dict["device"] = device
+        trainer = cls(CSCAConfig(**cfg_dict))
+        trainer._prop_mean = np.asarray(ckpt["prop_mean"], dtype=np.float32)
+        trainer._prop_std = np.asarray(ckpt["prop_std"], dtype=np.float32)
+        trainer.model.load_state_dict(ckpt["state_dict"])
+        trainer.model.eval()
+        return trainer
 
     def train(
         self,
@@ -229,10 +266,10 @@ class CSCATrainer:
         perm = rng.permutation(n)
         val_idx, train_idx = perm[:n_val], perm[n_val:]
 
-        fp_train = torch.tensor(fps[train_idx], dtype=torch.float32)
-        prop_train = torch.tensor(props_norm[train_idx], dtype=torch.float32)
-        fp_val = torch.tensor(fps[val_idx], dtype=torch.float32)
-        prop_val = torch.tensor(props_norm[val_idx], dtype=torch.float32)
+        fp_train = torch.tensor(fps[train_idx], dtype=torch.float32, device=self.device)
+        prop_train = torch.tensor(props_norm[train_idx], dtype=torch.float32, device=self.device)
+        fp_val = torch.tensor(fps[val_idx], dtype=torch.float32, device=self.device)
+        prop_val = torch.tensor(props_norm[val_idx], dtype=torch.float32, device=self.device)
 
         result = CSCATrainResult()
         best_loss = float("inf")
@@ -241,7 +278,7 @@ class CSCATrainer:
         self.model.train()
         for epoch in range(epochs):
             # Shuffle training data
-            perm_t = torch.randperm(len(fp_train))
+            perm_t = torch.randperm(len(fp_train), device=self.device)
             epoch_loss = 0.0
             n_batches = 0
 
@@ -287,7 +324,7 @@ class CSCATrainer:
         with torch.no_grad():
             sim = self.model.similarity(fp_val, prop_val)  # (n_val, n_val)
             top1_fp = sim.argmax(dim=1)  # for each fp, which prop is closest?
-            correct = (top1_fp == torch.arange(len(fp_val))).float().mean()
+            correct = (top1_fp == torch.arange(len(fp_val), device=self.device)).float().mean()
             result.val_retrieval_acc = float(correct)
 
         # Store normalisation params for inference
@@ -318,15 +355,17 @@ class CSCATrainer:
 
         self.model.eval()
         with torch.no_grad():
-            q = torch.tensor(props_norm, dtype=torch.float32)
-            c = torch.tensor(candidate_fps, dtype=torch.float32)
+            q = torch.tensor(props_norm, dtype=torch.float32, device=self.device)
+            c = torch.tensor(candidate_fps, dtype=torch.float32, device=self.device)
             sim = self.model.similarity(c, q).T  # (Q, N)
             topk = sim.topk(min(k, sim.shape[1]), dim=1)
-        return [[int(x) for x in row] for row in topk.indices.tolist()]
+        return [[int(x) for x in row] for row in topk.indices.cpu().tolist()]
 
     def encode(self, fps: np.ndarray) -> np.ndarray:
         """Encode fingerprints to latent space (for downstream use)."""
         self.model.eval()
         with torch.no_grad():
-            z = self.model.encode_fingerprint(torch.tensor(fps, dtype=torch.float32))
-        return np.asarray(z.numpy(), dtype=np.float32)
+            z = self.model.encode_fingerprint(
+                torch.tensor(fps, dtype=torch.float32, device=self.device)
+            )
+        return np.asarray(z.cpu().numpy(), dtype=np.float32)

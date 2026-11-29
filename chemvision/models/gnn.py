@@ -349,13 +349,14 @@ if _HAS_TORCH:
             g = smiles_to_graph(smiles)
             if g is None:
                 return np.zeros(self.embed_dim, dtype=np.float32)
+            dev = next(self.parameters()).device
             bg = batch_graphs([g])
-            x = torch.tensor(bg["x"])
-            ei = torch.tensor(bg["edge_index"])
-            b = torch.tensor(bg["batch"])
-            ea = torch.tensor(bg["edge_attr"]) if bg["edge_attr"].size > 0 else None
+            x = torch.tensor(bg["x"], device=dev)
+            ei = torch.tensor(bg["edge_index"], device=dev)
+            b = torch.tensor(bg["batch"], device=dev)
+            ea = torch.tensor(bg["edge_attr"], device=dev) if bg["edge_attr"].size > 0 else None
             emb = self(x, ei, b, edge_attr=ea)
-            return np.asarray(emb[0].numpy(), dtype=np.float32)
+            return np.asarray(emb[0].cpu().numpy(), dtype=np.float32)
 
         @torch.no_grad()
         def encode_smiles_batch(self, smiles_list: list[str]) -> np.ndarray:
@@ -366,12 +367,13 @@ if _HAS_TORCH:
             if not valid:
                 return np.zeros((len(smiles_list), self.embed_dim), dtype=np.float32)
 
+            dev = next(self.parameters()).device
             bg = batch_graphs([g for _, g in valid])
-            x = torch.tensor(bg["x"])
-            ei = torch.tensor(bg["edge_index"])
-            b = torch.tensor(bg["batch"])
-            ea = torch.tensor(bg["edge_attr"]) if bg["edge_attr"].size > 0 else None
-            embs = self(x, ei, b, edge_attr=ea).numpy()
+            x = torch.tensor(bg["x"], device=dev)
+            ei = torch.tensor(bg["edge_index"], device=dev)
+            b = torch.tensor(bg["batch"], device=dev)
+            ea = torch.tensor(bg["edge_attr"], device=dev) if bg["edge_attr"].size > 0 else None
+            embs = self(x, ei, b, edge_attr=ea).cpu().numpy()
 
             result = np.zeros((len(smiles_list), self.embed_dim), dtype=np.float32)
             for (orig_idx, _), emb in zip(valid, embs):
@@ -539,10 +541,17 @@ if _HAS_TORCH:
             g = smiles_to_graph(smiles)
             if g is None:
                 return np.zeros(self.embed_dim, dtype=np.float32)
+            dev = next(self.parameters()).device
             bg = batch_graphs([g])
-            out = self(
-                torch.tensor(bg["x"]), torch.tensor(bg["edge_index"]), torch.tensor(bg["batch"])
-            )[0].numpy()
+            out = (
+                self(
+                    torch.tensor(bg["x"], device=dev),
+                    torch.tensor(bg["edge_index"], device=dev),
+                    torch.tensor(bg["batch"], device=dev),
+                )[0]
+                .cpu()
+                .numpy()
+            )
             return np.asarray(out, dtype=np.float32)
 
         @torch.no_grad()
@@ -552,13 +561,24 @@ if _HAS_TORCH:
             valid = [(i, g) for i, g in enumerate(graphs) if g is not None]
             if not valid:
                 return np.zeros((len(smiles_list), self.embed_dim), dtype=np.float32)
-            bg = batch_graphs([g for _, g in valid])
-            embs = self(
-                torch.tensor(bg["x"]), torch.tensor(bg["edge_index"]), torch.tensor(bg["batch"])
-            ).numpy()
+            dev = next(self.parameters()).device
             result = np.zeros((len(smiles_list), self.embed_dim), dtype=np.float32)
-            for (idx, _), emb in zip(valid, embs):
-                result[idx] = emb
+            # Chunk into mini-batches so shortest-path matrix stays compact
+            chunk = 128
+            for c_start in range(0, len(valid), chunk):
+                sub = valid[c_start : c_start + chunk]
+                bg = batch_graphs([g for _, g in sub])
+                embs = (
+                    self(
+                        torch.tensor(bg["x"], device=dev),
+                        torch.tensor(bg["edge_index"], device=dev),
+                        torch.tensor(bg["batch"], device=dev),
+                    )
+                    .cpu()
+                    .numpy()
+                )
+                for (idx, _), emb in zip(sub, embs):
+                    result[idx] = emb
             return result
 
 else:

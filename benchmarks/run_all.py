@@ -39,6 +39,10 @@ OUT = Path(__file__).resolve().parent / "results"
 OUT.mkdir(exist_ok=True)
 FIG = OUT / "figures"
 FIG.mkdir(exist_ok=True)
+CKPT = Path(__file__).resolve().parent.parent / "checkpoints"
+CKPT.mkdir(exist_ok=True)
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print(f"[run_all] Using device: {DEVICE}")
 
 ALL_RESULTS: dict = {}
 
@@ -149,12 +153,12 @@ class SimpleAE(torch.nn.Module):
         return self.dec(z), z
 
 
-ae_fp = SimpleAE(fps.shape[1], 128)
-ae_prop = SimpleAE(props.shape[1], 128)
+ae_fp = SimpleAE(fps.shape[1], 128).to(DEVICE)
+ae_prop = SimpleAE(props.shape[1], 128).to(DEVICE)
 opt_ae = torch.optim.Adam(list(ae_fp.parameters()) + list(ae_prop.parameters()), lr=1e-3)
 
-t_fp_train = torch.tensor(fps_train, dtype=torch.float32)
-t_prop_train = torch.tensor(props_train_n, dtype=torch.float32)
+t_fp_train = torch.tensor(fps_train, dtype=torch.float32, device=DEVICE)
+t_prop_train = torch.tensor(props_train_n, dtype=torch.float32, device=DEVICE)
 
 for epoch in range(80):
     recon_fp, z_fp = ae_fp(t_fp_train)
@@ -167,11 +171,11 @@ for epoch in range(80):
     opt_ae.step()
 
 with torch.no_grad():
-    _, z_fp_test = ae_fp(torch.tensor(fps_test, dtype=torch.float32))
-    _, z_prop_test = ae_prop(torch.tensor(props_test_n, dtype=torch.float32))
-    fp_emb_ae = z_fp_test.numpy()
+    _, z_fp_test = ae_fp(torch.tensor(fps_test, dtype=torch.float32, device=DEVICE))
+    _, z_prop_test = ae_prop(torch.tensor(props_test_n, dtype=torch.float32, device=DEVICE))
+    fp_emb_ae = z_fp_test.cpu().numpy()
     fp_emb_ae /= np.linalg.norm(fp_emb_ae, axis=1, keepdims=True) + 1e-9
-    prop_emb_ae = z_prop_test.numpy()
+    prop_emb_ae = z_prop_test.cpu().numpy()
     prop_emb_ae /= np.linalg.norm(prop_emb_ae, axis=1, keepdims=True) + 1e-9
 recall_ae = retrieval_recall_at_k(prop_emb_ae, fp_emb_ae)
 print(f"  Autoencoder:       {recall_ae}")
@@ -189,14 +193,25 @@ csca_config = CSCAConfig(
 )
 csca_trainer = CSCATrainer(csca_config)
 csca_result = csca_trainer.train(fps_train, props_train, epochs=120, batch_size=32, patience=25)
+csca_trainer.save(CKPT / "csca_model.pt")
 
 csca_model = csca_trainer.model
 csca_model.eval()
 with torch.no_grad():
-    fp_emb_csca = csca_model.encode_fingerprint(torch.tensor(fps_test, dtype=torch.float32)).numpy()
-    prop_emb_csca = csca_model.encode_properties(
-        torch.tensor(props_test_n, dtype=torch.float32)
-    ).numpy()
+    fp_emb_csca = (
+        csca_model.encode_fingerprint(
+            torch.tensor(fps_test, dtype=torch.float32, device=csca_trainer.device)
+        )
+        .cpu()
+        .numpy()
+    )
+    prop_emb_csca = (
+        csca_model.encode_properties(
+            torch.tensor(props_test_n, dtype=torch.float32, device=csca_trainer.device)
+        )
+        .cpu()
+        .numpy()
+    )
 recall_csca = retrieval_recall_at_k(prop_emb_csca, fp_emb_csca)
 print(f"  CSCA (ours):       {recall_csca}")
 print(f"  CSCA training: {csca_result.epochs} epochs, final_loss={csca_result.final_loss:.4f}")
@@ -355,10 +370,10 @@ class SimpleVAE(torch.nn.Module):
         return self.decode(z, c), mu, logvar
 
 
-vae = SimpleVAE(fps.shape[1], 64, props.shape[1])
+vae = SimpleVAE(fps.shape[1], 64, props.shape[1]).to(DEVICE)
 opt_vae = torch.optim.Adam(vae.parameters(), lr=1e-3)
-t_fp = torch.tensor(fps_train, dtype=torch.float32)
-t_c = torch.tensor(props_train_n, dtype=torch.float32)
+t_fp = torch.tensor(fps_train, dtype=torch.float32, device=DEVICE)
+t_c = torch.tensor(props_train_n, dtype=torch.float32, device=DEVICE)
 
 for epoch in range(100):
     recon, mu, logvar = vae(t_fp, t_c)
@@ -371,9 +386,9 @@ for epoch in range(100):
 
 vae.eval()
 with torch.no_grad():
-    z = torch.randn(N_GEN, 64)
-    c_test = torch.tensor(props_test_n[:N_GEN], dtype=torch.float32)
-    gen_vae = vae.decode(z, c_test).numpy()
+    z = torch.randn(N_GEN, 64, device=DEVICE)
+    c_test = torch.tensor(props_test_n[:N_GEN], dtype=torch.float32, device=DEVICE)
+    gen_vae = vae.decode(z, c_test).cpu().numpy()
     gen_vae = (gen_vae > 0.5).astype(np.float32)
 metrics_vae = generation_metrics(fps_train, gen_vae)
 print(f"  Conditional VAE:  {metrics_vae}")
