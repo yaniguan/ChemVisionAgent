@@ -149,9 +149,14 @@ def main() -> None:
     cls_loader = getattr(
         transformers, "AutoModelForImageTextToText", transformers.AutoModelForVision2Seq
     )
+    vlm_dtype = (
+        torch.bfloat16
+        if (torch.cuda.is_available() and torch.cuda.is_bf16_supported())
+        else torch.float16
+    )
     base = cls_loader.from_pretrained(
         args.base_model,
-        torch_dtype=torch.bfloat16,
+        torch_dtype=vlm_dtype,
         trust_remote_code=True,
     ).to("cuda")
 

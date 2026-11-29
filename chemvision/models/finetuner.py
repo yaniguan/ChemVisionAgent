@@ -56,12 +56,19 @@ class PeftFineTuner:
             ) from exc
 
         cfg = self.config
+        effective_dtype_name = cfg.base_model.dtype
+        if (
+            effective_dtype_name == "bfloat16"
+            and torch.cuda.is_available()
+            and not torch.cuda.is_bf16_supported()
+        ):
+            effective_dtype_name = "float16"
         dtype_map = {
             "float32": torch.float32,
             "float16": torch.float16,
             "bfloat16": torch.bfloat16,
         }
-        torch_dtype = dtype_map.get(cfg.base_model.dtype, torch.bfloat16)
+        torch_dtype = dtype_map.get(effective_dtype_name, torch.bfloat16)
 
         model_kwargs: dict[str, Any] = {
             "torch_dtype": torch_dtype,
@@ -175,12 +182,34 @@ class PeftFineTuner:
 
         cfg = self.config
         use_cuda = torch.cuda.is_available() and cfg.base_model.device.startswith("cuda")
+        bf16_ok = use_cuda and torch.cuda.is_bf16_supported()
+        use_bf16 = bf16_ok and (cfg.base_model.dtype == "bfloat16")
+        use_fp16 = use_cuda and (
+            cfg.base_model.dtype == "float16"
+            or (cfg.base_model.dtype == "bfloat16" and not bf16_ok)
+        )
+
+        per_dev_bs = cfg.per_device_train_batch_size
+        grad_accum = cfg.gradient_accumulation_steps
+        use_grad_ckpt = False
+        if use_cuda:
+            vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3)
+            if vram_gb < 24.0:
+                eff_bs = per_dev_bs * grad_accum
+                per_dev_bs = 1
+                grad_accum = max(1, eff_bs)
+                use_grad_ckpt = True
+                if hasattr(self._model, "gradient_checkpointing_enable"):
+                    self._model.gradient_checkpointing_enable(
+                        gradient_checkpointing_kwargs={"use_reentrant": False}
+                    )
+
         training_args = TrainingArguments(
             output_dir=cfg.output_dir,
             num_train_epochs=cfg.num_train_epochs,
-            per_device_train_batch_size=cfg.per_device_train_batch_size,
-            per_device_eval_batch_size=cfg.per_device_train_batch_size,
-            gradient_accumulation_steps=cfg.gradient_accumulation_steps,
+            per_device_train_batch_size=per_dev_bs,
+            per_device_eval_batch_size=1 if use_grad_ckpt else per_dev_bs,
+            gradient_accumulation_steps=grad_accum,
             learning_rate=cfg.learning_rate,
             warmup_ratio=0.05,
             lr_scheduler_type="cosine",
@@ -190,8 +219,8 @@ class PeftFineTuner:
             save_total_limit=2,
             load_best_model_at_end=True,
             metric_for_best_model="eval_loss",
-            fp16=use_cuda and (cfg.base_model.dtype == "float16"),
-            bf16=use_cuda and (cfg.base_model.dtype == "bfloat16"),
+            fp16=use_fp16,
+            bf16=use_bf16,
             logging_steps=10,
             dataloader_num_workers=0,
             remove_unused_columns=False,
