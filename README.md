@@ -164,7 +164,7 @@ Full stage-by-stage data schemas, REST endpoints, LoRA configuration (`configs/l
   <img src="assets/results_light.svg" alt="Measured ChemVisionAgent benchmark results on ZINC250K molecular generation, CSCA contrastive retrieval, and confidence calibration" width="100%">
 </picture>
 
-All numbers below are reproducible from committed benchmark scripts (`benchmarks/run_zinc250k.py`, `benchmarks/run_baselines.py`, `benchmarks/run_conditioning_ablation.py`, `benchmarks/run_all.py`) executed on UCLA Hoffman2 GPU nodes and persisted as JSON receipts under [`benchmarks/results/`](benchmarks/results/).
+All numbers below are reproducible from committed benchmark scripts (`benchmarks/run_zinc250k.py`, `benchmarks/run_baselines.py`, `benchmarks/run_conditioning_ablation.py`, `benchmarks/run_csca_scale.py`, `benchmarks/run_all.py`, `scripts/train_lora.py`) executed on UCLA Hoffman2 cluster nodes and persisted as JSON receipts under [`benchmarks/results/`](benchmarks/results/).
 
 ### 1. Conditioned Molecular Generation & Supervised GNN Encoders on `ZINC250K` (`n_train = 21,600`, `n_gen = 1,000`, `seed = 42`)
 
@@ -185,15 +185,25 @@ Trained on CUDA (`embed_dim=256`, `4` decoder layers, `35` epochs, `final_loss=0
 - **Multi-Seed FiLM + Aux + CFG Conditioning Ablation (`4 variants × 3 seeds × 40 epochs`, `n_train = 9,600`, [`conditioning_ablation.json`](benchmarks/results/conditioning_ablation.json)):** All 12 trained models achieve `100.0% ± 0.0%` validity, `100.0% ± 0.0%` uniqueness, and `100.0% ± 0.0%` novelty (`0.3–0.7 s` batched GPU decoding for `200` molecules). Adding classifier-free guidance (`film_aux_cfg`, `scale=1.5`) raises target–generated `QED` Pearson correlation from `0.331 ± 0.092` (`baseline`) to **`0.415 ± 0.067`** (`+25.5%`), while `film_only` achieves the lowest `QED MAE` (`0.177 ± 0.010`, `38.7%` within `±0.10` `QED`).
 - **Supervised GPU Graph Encoders (`chemvision/models/gnn.py`, `n = 5,000` train / `400` test, `30` epochs, [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json)):** Pure-PyTorch `128`-d `GINEncoder` (`10.3 s` GPU train) achieves **`kNN QED MAE = 0.0614`** (`-36.3%` error vs `2048`-bit `Morgan ECFP4` at `0.0964`), and `128`-d `SchNetEncoder` achieves **`0.0714`** (`-25.9%` vs `Morgan ECFP4`).
 
-### 2. Contrastive Retrieval (`CSCA`), `ParetoMCTS`, & Confidence Calibration
+### 2. Large-Scale Contrastive Retrieval (`CSCA` / `GIN-CSCA`), `ParetoMCTS`, & Confidence Calibration
 
-Measured on GPU via `python benchmarks/run_all.py` ([`benchmarks/results/benchmark_results.json`](benchmarks/results/benchmark_results.json)):
+Measured via `benchmarks/run_csca_scale.py` ([`csca_scale_results.json`](benchmarks/results/csca_scale_results.json)) and `benchmarks/run_all.py` ([`benchmark_results.json`](benchmarks/results/benchmark_results.json)):
 
 | Benchmark Task | Protocol | Baseline(s) | ChemVisionAgent (`Ours`) |
 |---|---|---|---|
-| **`CSCA` Property → Structure Retrieval** | `200`-molecule paired ECFP4 (`2048`-d) ↔ `8`-d RDKit property split (`107` epochs, symmetric InfoNCE, `loss=0.0525`) | Random `R@1=0%, R@5=20%` · PCA `R@1=0%, R@5=25%` · Autoencoder `R@1=5%, R@5=20%` | **`R@1 = 75.0%`**, **`R@5 = 100.0%`**, **`R@10 = 100.0%`** |
+| **50k `CSCA` / `GIN-CSCA` Retrieval (`2,000`-Mol Gallery)** | `50,000` `ZINC250K` split (`40k` ECFP4 / `20k` molecular graphs ↔ `6`-d RDKit properties, `2,000`-molecule test gallery; random `R@1 = 0.05%`) | Random `R@1=0.0%, R@5=0.2%` (`med=1040.5`) · PCA `R@1=0.0%, R@5=0.05%` · Autoencoder `R@1=0.0%, R@5=0.25%` | **`ECFP4-CSCA`: `R@1 = 56.4%`, `R@5 = 83.3%`, `MRR = 0.683`** · **`GIN-CSCA`: `R@1 = 87.5%` (`1,750×` random), `R@5 = 99.3%`, `R@10 = 99.7%`, `MRR = 0.928`** (`S→P R@1 = 89.6%`) |
+| **Small-Scale `CSCA` Retrieval (`20`-Mol Gallery)** | `200`-molecule paired ECFP4 (`2048`-d) ↔ `8`-d RDKit property split (`107` epochs, symmetric InfoNCE, `loss=0.0525`) | Random `R@1=0%, R@5=20%` · PCA `R@1=0%, R@5=25%` · Autoencoder `R@1=5%, R@5=20%` | **`R@1 = 75.0%`**, **`R@5 = 100.0%`**, **`R@10 = 100.0%`** |
 | **Multi-Objective Lead Search (`ParetoMCTS`)** | Aspirin seed (`100` UCB1 iterations over `QED ↑`, `1/MW ↑`, `-|LogP - 2| ↑`; covalent RDKit-sanitized edits) | Random mutation: `8` rank-0 (`HV = 0.00443`) · Single-obj Greedy: `7` rank-0 (`HV = 0.00443`) | **`25` rank-0 Pareto-optimal analogues** in `2.4 s` (**`HV = 0.00491`**, `+11.0%` 2D `QED × 1/MW` hypervolume) |
 | **Confidence Calibration (`ConfidenceCalibrator`)** | Synthetic overconfident stream (`n=300`: `200` fit / `100` test, `Uniform[0.65, 0.99]` vs `55%` accuracy) | Uncalibrated `ECE = 0.316` (`Brier = 0.357`) · Temp. scaling `ECE = 0.085` | **Platt scaling `ECE = 0.032`** (`-89.9%`, `Brier = 0.251`) · Isotonic `ECE = 0.105` |
+
+### 3. Multimodal Scientific VLM PEFT LoRA Fine-Tuning (`Qwen/Qwen2-VL-2B-Instruct`)
+
+Trained on NVIDIA RTX PRO 6000 Blackwell (`97 GB`, `bfloat16`) via `scripts/train_lora.py --config configs/lora_qwen2vl.yaml` ([`vlm_lora_train_metrics.json`](benchmarks/results/vlm_lora_train_metrics.json)) over an **image-disjoint** scientific VQA corpus (`706` train / `84` val / `98` test QA pairs across `210` strictly non-overlapping crystal projections, Cu Kα TiO₂ XRD diffractograms, and RDKit 2D molecular depictions; `lora_r=16, lora_alpha=32`, `4,358,144` trainable parameters = `0.197%`, prompt-masked assistant token loss):
+
+| Metric | Pre-Adaptation (`Step 0`) | Epoch `1` (`Step 45`) | Epoch `3` (`Step 135`) | Final (`Epoch 4`, `Step 180`) | Relative Change |
+|---|---:|---:|---:|---:|---:|
+| **Held-Out Validation Loss (`eval_loss`) ↓** | `0.8982` | `0.1030` | `0.1000` | **`0.0958`** | **`-89.3%` (`9.4×` reduction)** |
+| **Training Loss (`loss`) ↓** | `0.5965` (`step 10`) | `0.1242` | `0.0673` | **`0.0547`** (`avg 0.1199`) | **`263.8 s` total (`10.7 samples/s`)** |
 
 ## Repository Layout
 
@@ -224,8 +234,8 @@ ChemVisionAgent/
 
 ## Limitations & Status
 
-- **No bundled domain-fine-tuned VLM checkpoint in Git.** The 8 image-perception skills prompt Claude (`claude-sonnet-4-20250514`) or off-the-shelf local weights (`LLaVA-1.6`, `InternVL2`, `Qwen2-VL`). Image-disjoint multi-domain VQA generation (`scripts/build_vlm_dataset.py`), PEFT LoRA fine-tuning (`chemvision/models/finetuner.py`, `scripts/train_lora.py`, `configs/lora_qwen2vl.yaml`), and zero-shot vs LoRA evaluation (`scripts/eval_lora_vlm.py`) are included for cluster training.
-- **Subsampled `ZINC250K` training split in committed receipts.** Committed generation benchmarks train on `21,600` `ZINC250K` molecules (`8.7%` of `249,455`) for single-GPU reproducibility. On this budget, `SELFIESGenerator` guarantees `100.0%` validity (`vs 79.5%` for `CharRNN`) and `100.0%` novelty, while unguided `CharRNN` still matches unconditional training `QED` more closely (`0.748` vs `0.530`, `FCD_proxy` `0.647` vs `1.341`). Multi-seed FiLM + auxiliary property loss + CFG conditioning ablation is recorded in [`benchmarks/results/conditioning_ablation.json`](benchmarks/results/conditioning_ablation.json).
+- **LoRA adapter weights kept out of Git.** Binary adapter weights (`adapter_model.safetensors`, `17 MB`) and full-corpus checkpoints remain outside Git history; training convergence receipts (`eval_loss: 0.8982 → 0.0958`) are tracked in [`benchmarks/results/vlm_lora_train_metrics.json`](benchmarks/results/vlm_lora_train_metrics.json), with 3- and 5-domain image-disjoint VQA builders (`scripts/build_vlm_dataset.py`), PEFT LoRA fine-tuning (`scripts/train_lora.py`, `configs/lora_qwen2vl.yaml`, `configs/lora_qwen2vl_5domain.yaml`), and zero-shot vs LoRA evaluation & 5-axis robustness harnesses (`scripts/eval_lora_vlm.py`, `scripts/run_vlm_audit.py`).
+- **Subsampled vs full `ZINC250K` generation splits.** Committed fast-reproduction receipts (`benchmarks/run_zinc250k.py`) train on `21,600` `ZINC250K` molecules (`8.7%` of `249,455`), where `SELFIESGenerator` guarantees `100.0%` validity (`vs 79.5%` for `CharRNN`) and `100.0%` novelty while unguided `CharRNN` matches unconditional training `QED` more closely (`0.748` vs `0.530`). Full `249,455`-molecule mixed-precision (`AMP`) 6-layer training plus `5`-point CFG Pareto sweep is provided in `benchmarks/run_zinc250k_full.py`.
 - **Fingerprint-space Fréchet distance.** `chemvision/eval/moses_metrics.py` computes exact Gaussian Fréchet distance (`fcd`) and mean-shift norm (`fcd_proxy`) over `2048`-bit Morgan fingerprints rather than upstream `fcd_torch` ChemNet penultimate activations, keeping evaluation pure-RDKit/SciPy.
 - **Synthetic calibration & XRD demo series.** Committed calibration numbers benchmark Platt/isotonic scaling on a controlled overconfident stream (`n=300`), and `demo_images/` contains synthetic Cu Kα TiO₂ anatase→rutile patterns (`XRDImageGenerator`). Frozen real-figure VLM accuracy tables across literature XRD/SEM corpora are in progress.
 - **Experimental fingerprint Flow Matcher quarantined.** `chemvision/generation/_experimental/flow_matcher.py` trains continuous flow matching in binary fingerprint space, which lacks an invertible decoder back to SMILES (`0%` string validity); use `SELFIESGenerator` for molecular generation.
