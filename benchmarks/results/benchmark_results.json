@@ -2,58 +2,58 @@
   "csca_retrieval": {
     "random": {
       "R@1": 0.0,
-      "R@5": 0.05,
-      "R@10": 0.35
+      "R@5": 0.2,
+      "R@10": 0.55
     },
     "pca": {
       "R@1": 0.0,
-      "R@5": 0.1,
-      "R@10": 0.4
+      "R@5": 0.25,
+      "R@10": 0.6
     },
     "autoencoder": {
       "R@1": 0.05,
-      "R@5": 0.15,
-      "R@10": 0.35
+      "R@5": 0.2,
+      "R@10": 0.45
     },
     "csca_ours": {
-      "R@1": 0.7,
+      "R@1": 0.75,
       "R@5": 1.0,
       "R@10": 1.0
     },
-    "csca_epochs": 92,
-    "csca_loss": 0.138699552975595
+    "csca_epochs": 107,
+    "csca_loss": 0.05254239705391228
   },
   "flow_generation": {
     "random": {
       "validity": 1.0,
       "uniqueness": 1.0,
       "novelty": 1.0,
-      "MMD": 1.968243956565857,
-      "NN_similarity": 0.09918723255395889
+      "MMD": 1.909955382347107,
+      "NN_similarity": 0.09854742884635925
     },
     "gaussian": {
       "validity": 1.0,
       "uniqueness": 1.0,
       "novelty": 1.0,
-      "MMD": 0.7028402090072632,
-      "NN_similarity": 0.46925902366638184
+      "MMD": 0.706526517868042,
+      "NN_similarity": 0.44651904702186584
     },
     "vae": {
       "validity": 1.0,
-      "uniqueness": 0.4,
+      "uniqueness": 0.5,
       "novelty": 1.0,
-      "MMD": 1.2387934923171997,
-      "NN_similarity": 0.5682404637336731
+      "MMD": 1.2205755710601807,
+      "NN_similarity": 0.6259119510650635
     },
     "flow_ours": {
       "validity": 1.0,
       "uniqueness": 1.0,
       "novelty": 1.0,
-      "MMD": 0.8530735373497009,
-      "NN_similarity": 0.5726289749145508
+      "MMD": 0.9393107891082764,
+      "NN_similarity": 0.5994826555252075
     },
     "fm_epochs": 100,
-    "fm_loss": 1.163418674468994
+    "fm_loss": 1.1564038515090942
   },
   "pareto_mcts": {
     "random": {
@@ -67,7 +67,7 @@
     "mcts_ours": {
       "front_size": 25,
       "hypervolume": 0.0049111782597587444,
-      "time_s": 3.6820481000468135
+      "time_s": 2.3991314629092813
     }
   },
   "calibration": {

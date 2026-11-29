@@ -164,35 +164,35 @@ Full stage-by-stage data schemas, REST endpoints, LoRA configuration (`configs/l
   <img src="assets/results_light.svg" alt="Measured ChemVisionAgent benchmark results on ZINC250K molecular generation, CSCA contrastive retrieval, and confidence calibration" width="100%">
 </picture>
 
-All numbers below are reproducible from committed benchmark scripts (`benchmarks/run_zinc250k.py`, `benchmarks/run_baselines.py`, `benchmarks/run_all.py`) and persisted JSON receipts under [`benchmarks/results/`](benchmarks/results/).
+All numbers below are reproducible from committed benchmark scripts (`benchmarks/run_zinc250k.py`, `benchmarks/run_baselines.py`, `benchmarks/run_conditioning_ablation.py`, `benchmarks/run_all.py`) executed on UCLA Hoffman2 GPU nodes and persisted as JSON receipts under [`benchmarks/results/`](benchmarks/results/).
 
-### 1. Conditioned Molecular Generation on `ZINC250K` (`n_train = 9,600`, `n_gen = 1,000`, `seed = 42`)
+### 1. Conditioned Molecular Generation & Supervised GNN Encoders on `ZINC250K` (`n_train = 21,600`, `n_gen = 1,000`, `seed = 42`)
 
-Trained for 30 epochs (`embed_dim=256`, `4` decoder layers, `vocab_size=71`, conditioned on `6`-dim `[MW, LogP, TPSA, HBD, QED, RotBonds]`) against standard baselines on the identical `ZINC250K` split (`FCD_proxy` denotes $\|\mu_{\text{train}} - \mu_{\text{gen}}\|_2$ over `2048`-bit Morgan ECFP4 vectors; lower is closer to the training distribution):
+Trained on CUDA (`embed_dim=256`, `4` decoder layers, `35` epochs, `final_loss=0.815`, `vocab_size=81`, conditioned on `6`-dim `[MW, LogP, TPSA, HBD, QED, RotBonds]`) against standard baselines on the identical `21,600`-molecule `ZINC250K` split (`FCD_proxy` denotes $\|\mu_{\text{train}} - \mu_{\text{gen}}\|_2$ over `2048`-bit Morgan ECFP4 vectors; lower is closer to the training distribution):
 
 | Method | Validity ↑ | Uniqueness ↑ | Novelty ↑ | IntDiv1 ↑ | `FCD_proxy` ↓ | Mean QED ↑ | Receipt |
 |---|---:|---:|---:|---:|---:|---:|---|
-| *Ceiling (0% novel):* `Train Resample` | `100.0%` | `94.5%` | `0.0%` | `0.879` | `0.177` | `0.738` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
-| *Baseline:* `SMILES Augmentation` | `100.0%` | `94.1%` | `0.0%` | `0.880` | `0.187` | `0.734` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
+| *Ceiling (0% novel):* `Train Resample` | `100.0%` | `98.4%` | `0.0%` | `0.878` | `0.198` | `0.732` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| *Baseline:* `SMILES Augmentation` | `100.0%` | `97.4%` | `0.0%` | `0.881` | `0.191` | `0.732` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
 | *Baseline:* `SMILES Random Walk` | `0.0%` | `0.0%` | `0.0%` | `0.000` | — | `0.000` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
-| *Baseline:* `Random SELFIES` | `100.0%` | `90.8%` | `100.0%` | `0.982` | `2.999` | `0.279` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
-| *Baseline:* `BRICS Fragment Recombination` | `100.0%` | `97.9%` | `100.0%` | `0.914` | `1.456` | `0.565` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
-| *Baseline:* `CharRNN` (2-layer SMILES LSTM, 15 ep) | `78.5%` | `100.0%` | `100.0%` | `0.863` | `0.567` | `0.746` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
-| **Ours: `SELFIESGenerator` — Nucleus (`p=0.9, T=0.8`)** | **`100.0%`** | **`100.0%`** | **`100.0%`** | **`0.887`** | **`1.072`** | **`0.634`** | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
-| **Ours: `SELFIESGenerator` — Nucleus + Top-k (`p=0.85, k=30`)** | **`100.0%`** | **`100.0%`** | **`100.0%`** | **`0.886`** | **`1.123`** | **`0.643`** | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
-| **Ours: `SELFIESGenerator` — Greedy (`T=0.3`)** | **`100.0%`** | `98.5%` | **`100.0%`** | `0.879` | `1.334` | **`0.654`** | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| *Baseline:* `Random SELFIES` | `100.0%` | `86.9%` | `100.0%` | `0.982` | `3.021` | `0.273` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| *Baseline:* `BRICS Fragment Recombination` | `100.0%` | `98.1%` | `100.0%` | `0.911` | `1.419` | `0.557` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
+| *Baseline:* `CharRNN` (2-layer SMILES LSTM, 20 ep) | `79.5%` | `100.0%` | `100.0%` | `0.858` | `0.647` | `0.748` | [`baseline_results.json`](benchmarks/results/baseline_results.json) |
+| **Ours: `SELFIESGenerator` — Temperature (`T=1.0`)** | **`100.0%`** | **`99.7%`** | **`100.0%`** | **`0.925`** | `1.459` | `0.496` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| **Ours: `SELFIESGenerator` — Nucleus (`p=0.9, T=0.8`)** | **`100.0%`** | **`98.2%`** | **`100.0%`** | **`0.918`** | **`1.341`** | `0.524` | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
+| **Ours: `SELFIESGenerator` — Nucleus + Top-k (`p=0.85, k=30`)** | **`100.0%`** | **`97.1%`** | **`100.0%`** | **`0.919`** | `1.354` | **`0.530`** | [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json) |
 
-- **Ablations (`n = 3,000`, 20 epochs, [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json)):** Scaling `embed_dim` `64 → 128 → 256` monotonically lowers cross-entropy loss (`1.480 → 1.269 → 1.049`); scaling decoder depth `1 → 4` layers improves uniqueness (`98.0% → 100.0%`) and loss (`1.442 → 1.229`); property conditioning lowers validation loss (`1.269` conditioned vs `1.334` unconditioned).
-- **Molecular Graph Encoders (`chemvision/models/gnn.py`, [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json)):** Pure-PyTorch `37`-d atom / `6`-d bond `GINEncoder` (`128`-d, `0.324 s` batch encode) and RBF-distance `SchNetEncoder` (`128`-d, `0.322 s`) run without `torch_geometric` alongside `2048`-bit `Morgan ECFP4` (`0.197 s`).
+- **Multi-Seed FiLM + Aux + CFG Conditioning Ablation (`4 variants × 3 seeds × 40 epochs`, `n_train = 9,600`, [`conditioning_ablation.json`](benchmarks/results/conditioning_ablation.json)):** All 12 trained models achieve `100.0% ± 0.0%` validity, `100.0% ± 0.0%` uniqueness, and `100.0% ± 0.0%` novelty (`0.3–0.7 s` batched GPU decoding for `200` molecules). Adding classifier-free guidance (`film_aux_cfg`, `scale=1.5`) raises target–generated `QED` Pearson correlation from `0.331 ± 0.092` (`baseline`) to **`0.415 ± 0.067`** (`+25.5%`), while `film_only` achieves the lowest `QED MAE` (`0.177 ± 0.010`, `38.7%` within `±0.10` `QED`).
+- **Supervised GPU Graph Encoders (`chemvision/models/gnn.py`, `n = 5,000` train / `400` test, `30` epochs, [`zinc250k_results.json`](benchmarks/results/zinc250k_results.json)):** Pure-PyTorch `128`-d `GINEncoder` (`10.3 s` GPU train) achieves **`kNN QED MAE = 0.0614`** (`-36.3%` error vs `2048`-bit `Morgan ECFP4` at `0.0964`), and `128`-d `SchNetEncoder` achieves **`0.0714`** (`-25.9%` vs `Morgan ECFP4`).
 
 ### 2. Contrastive Retrieval (`CSCA`), `ParetoMCTS`, & Confidence Calibration
 
-Measured via `python benchmarks/run_all.py` ([`benchmarks/results/benchmark_results.json`](benchmarks/results/benchmark_results.json)):
+Measured on GPU via `python benchmarks/run_all.py` ([`benchmarks/results/benchmark_results.json`](benchmarks/results/benchmark_results.json)):
 
 | Benchmark Task | Protocol | Baseline(s) | ChemVisionAgent (`Ours`) |
 |---|---|---|---|
-| **`CSCA` Property → Structure Retrieval** | `200`-molecule paired ECFP4 (`2048`-d) ↔ `8`-d RDKit property split (`92` epochs, symmetric InfoNCE) | Random `R@1=0%, R@5=5%` · PCA `R@1=0%, R@5=10%` · Autoencoder `R@1=5%, R@5=15%` | **`R@1 = 70.0%`**, **`R@5 = 100.0%`**, **`R@10 = 100.0%`** |
-| **Multi-Objective Lead Search (`ParetoMCTS`)** | Aspirin seed (`100` UCB1 iterations over `QED ↑`, `1/MW ↑`, `-|LogP - 2| ↑`; covalent RDKit-sanitized edits) | Random mutation: `8` rank-0 (`HV = 0.00443`) · Single-obj Greedy: `7` rank-0 (`HV = 0.00443`) | **`25` rank-0 Pareto-optimal analogues** in `3.7 s` (**`HV = 0.00491`**, `+11.0%` 2D `QED × 1/MW` hypervolume) |
+| **`CSCA` Property → Structure Retrieval** | `200`-molecule paired ECFP4 (`2048`-d) ↔ `8`-d RDKit property split (`107` epochs, symmetric InfoNCE, `loss=0.0525`) | Random `R@1=0%, R@5=20%` · PCA `R@1=0%, R@5=25%` · Autoencoder `R@1=5%, R@5=20%` | **`R@1 = 75.0%`**, **`R@5 = 100.0%`**, **`R@10 = 100.0%`** |
+| **Multi-Objective Lead Search (`ParetoMCTS`)** | Aspirin seed (`100` UCB1 iterations over `QED ↑`, `1/MW ↑`, `-|LogP - 2| ↑`; covalent RDKit-sanitized edits) | Random mutation: `8` rank-0 (`HV = 0.00443`) · Single-obj Greedy: `7` rank-0 (`HV = 0.00443`) | **`25` rank-0 Pareto-optimal analogues** in `2.4 s` (**`HV = 0.00491`**, `+11.0%` 2D `QED × 1/MW` hypervolume) |
 | **Confidence Calibration (`ConfidenceCalibrator`)** | Synthetic overconfident stream (`n=300`: `200` fit / `100` test, `Uniform[0.65, 0.99]` vs `55%` accuracy) | Uncalibrated `ECE = 0.316` (`Brier = 0.357`) · Temp. scaling `ECE = 0.085` | **Platt scaling `ECE = 0.032`** (`-89.9%`, `Brier = 0.251`) · Isotonic `ECE = 0.105` |
 
 ## Repository Layout
@@ -224,8 +224,8 @@ ChemVisionAgent/
 
 ## Limitations & Status
 
-- **No bundled domain-fine-tuned VLM checkpoint yet.** The 8 image-perception skills prompt Claude (`claude-sonnet-4-20250514`) or off-the-shelf local weights (`LLaVA-1.6`, `InternVL2`, `Qwen2-VL`). PEFT LoRA fine-tuning infrastructure (`chemvision/models/finetuner.py`, `scripts/train_lora.py`, `configs/lora_train.yaml`) is implemented and tested, awaiting a curated literature figure QA release.
-- **Subsampled `ZINC250K` training split in committed receipts.** Committed generation benchmarks train on `9,600` `ZINC250K` molecules (`3.8%` of `249,455`) for fast single-node reproducibility. On this budget, `SELFIESGenerator` guarantees `100.0%` validity (`vs 78.5%` for `CharRNN`) and `100.0%` novelty, while unguided `CharRNN` still matches unconditional training `QED` more closely (`0.746` vs `0.654`, `FCD_proxy` `0.567` vs `1.072`). Multi-seed FiLM + auxiliary property loss + CFG conditioning ablation is provided in [`benchmarks/run_conditioning_ablation.py`](benchmarks/run_conditioning_ablation.py).
+- **No bundled domain-fine-tuned VLM checkpoint in Git.** The 8 image-perception skills prompt Claude (`claude-sonnet-4-20250514`) or off-the-shelf local weights (`LLaVA-1.6`, `InternVL2`, `Qwen2-VL`). Image-disjoint multi-domain VQA generation (`scripts/build_vlm_dataset.py`), PEFT LoRA fine-tuning (`chemvision/models/finetuner.py`, `scripts/train_lora.py`, `configs/lora_qwen2vl.yaml`), and zero-shot vs LoRA evaluation (`scripts/eval_lora_vlm.py`) are included for cluster training.
+- **Subsampled `ZINC250K` training split in committed receipts.** Committed generation benchmarks train on `21,600` `ZINC250K` molecules (`8.7%` of `249,455`) for single-GPU reproducibility. On this budget, `SELFIESGenerator` guarantees `100.0%` validity (`vs 79.5%` for `CharRNN`) and `100.0%` novelty, while unguided `CharRNN` still matches unconditional training `QED` more closely (`0.748` vs `0.530`, `FCD_proxy` `0.647` vs `1.341`). Multi-seed FiLM + auxiliary property loss + CFG conditioning ablation is recorded in [`benchmarks/results/conditioning_ablation.json`](benchmarks/results/conditioning_ablation.json).
 - **Fingerprint-space Fréchet distance.** `chemvision/eval/moses_metrics.py` computes exact Gaussian Fréchet distance (`fcd`) and mean-shift norm (`fcd_proxy`) over `2048`-bit Morgan fingerprints rather than upstream `fcd_torch` ChemNet penultimate activations, keeping evaluation pure-RDKit/SciPy.
 - **Synthetic calibration & XRD demo series.** Committed calibration numbers benchmark Platt/isotonic scaling on a controlled overconfident stream (`n=300`), and `demo_images/` contains synthetic Cu Kα TiO₂ anatase→rutile patterns (`XRDImageGenerator`). Frozen real-figure VLM accuracy tables across literature XRD/SEM corpora are in progress.
 - **Experimental fingerprint Flow Matcher quarantined.** `chemvision/generation/_experimental/flow_matcher.py` trains continuous flow matching in binary fingerprint space, which lacks an invertible decoder back to SMILES (`0%` string validity); use `SELFIESGenerator` for molecular generation.

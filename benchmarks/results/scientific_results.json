@@ -1,21 +1,21 @@
 {
   "Random SELFIES": {
     "validity": 1.0,
-    "uniqueness": 0.954,
+    "uniqueness": 0.94,
     "novelty": 1.0,
-    "int_div_1": 0.9822772648215058,
-    "fcd_proxy": 1.8956999984941425,
-    "mw_mean": 115.31489098532495,
-    "qed_mean": 0.2763618451112411
+    "int_div_1": 0.9821059310019287,
+    "fcd_proxy": 1.922400258914664,
+    "mw_mean": 116.37008936170213,
+    "qed_mean": 0.2705512309242345
   },
   "Train Resample": {
     "validity": 1.0,
     "uniqueness": 0.416,
     "novelty": 0.0,
-    "int_div_1": 0.893453904133635,
-    "fcd_proxy": 0.07867276321247317,
-    "mw_mean": 162.15346153846153,
-    "qed_mean": 0.5148844521856748
+    "int_div_1": 0.8936571061209044,
+    "fcd_proxy": 0.09582548808377424,
+    "mw_mean": 166.74019230769227,
+    "qed_mean": 0.5203220666646431
   },
   "SMILES Random Walk": {
     "validity": 0.0,
@@ -28,12 +28,12 @@
   },
   "SELFIES Gen (ours)": {
     "validity": 1.0,
-    "uniqueness": 0.44,
-    "novelty": 0.6272727272727273,
-    "int_div_1": 0.9163396549222473,
-    "fcd_proxy": 0.5771672348753776,
-    "mw_mean": 168.19005,
-    "qed_mean": 0.506747084643904
+    "uniqueness": 0.284,
+    "novelty": 0.7816901408450704,
+    "int_div_1": 0.9331723062528597,
+    "fcd_proxy": 1.037421169279838,
+    "mw_mean": 146.5488732394366,
+    "qed_mean": 0.45706871168774205
   },
   "Flow Matcher (FP)": {
     "validity": 0.0,
@@ -46,9 +46,9 @@
   },
   "training": {
     "epochs": 60,
-    "loss": 0.34141766279935837,
+    "loss": 0.470033660531044,
     "vocab_size": 26,
-    "time_s": 36.083711665996816,
+    "time_s": 5.689135554013774,
     "dataset_size": 287
   }
 }

@@ -1,99 +1,99 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 370" width="1200" height="370" role="img"
-     aria-label="Measured ChemVisionAgent benchmark results on ZINC250K molecular generation, CSCA contrastive retrieval, and confidence calibration"
+     aria-label="Measured ChemVisionAgent benchmark results on ZINC250K molecular generation, CSCA contrastive retrieval, and GNN / calibration benchmarks"
      font-family="Inter,Segoe UI,Arial,sans-serif">
   <rect width="1200" height="370" rx="14" fill="#ffffff" stroke="#dde4ec" stroke-width="1.2"/>
 
   <!-- Left panel: ZINC250K Molecular Generation -->
-  <text x="42" y="42" fill="#131c26" font-size="16" font-weight="600">ZINC250K Molecular Generation (n_train = 9,600 · n_gen = 1,000)</text>
-  <text x="42" y="63" fill="#556575" font-size="12.5">SELFIES Transformer guarantees 100% chemical validity &amp; 100% novelty vs. CharRNN (78.5% valid)</text>
+  <text x="42" y="42" fill="#131c26" font-size="16" font-weight="600">ZINC250K Molecular Generation (n_train = 21,600 · n_gen = 1,000)</text>
+  <text x="42" y="63" fill="#556575" font-size="12.5">CUDA-trained SELFIES Transformer: 100% validity &amp; 100% novelty vs. CharRNN (79.5% valid)</text>
 
   <!-- Legend -->
   <g font-size="11.5">
     <rect x="42" y="79" width="12" height="12" rx="3" fill="#3b6e1c"/>
     <text x="59" y="89.5" fill="#131c26" font-weight="600">Validity</text>
     <rect x="122" y="79" width="12" height="12" rx="3" fill="#196e69"/>
-    <text x="139" y="89.5" fill="#131c26" font-weight="600">Novelty</text>
-    <rect x="202" y="79" width="12" height="12" rx="3" fill="#245c9c"/>
-    <text x="219" y="89.5" fill="#131c26" font-weight="600">Mean QED</text>
+    <text x="139" y="89.5" fill="#131c26" font-weight="600">Uniqueness</text>
+    <rect x="218" y="79" width="12" height="12" rx="3" fill="#245c9c"/>
+    <text x="235" y="89.5" fill="#131c26" font-weight="600">Novelty</text>
   </g>
 
-  <!-- Rows (bar max width = 310 px for 1.00) -->
-  <!-- Row 1: SELFIES Nucleus -->
+  <!-- Rows (bar max width = 300 px for 1.00) -->
+  <!-- Row 1: SELFIES Nucleus+TopK -->
   <text x="200" y="125" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SELFIES Nucleus (p=0.9)</text>
-  <rect x="212" y="109" width="310" height="8" rx="3" fill="#3b6e1c"/>
-  <rect x="212" y="119" width="310" height="8" rx="3" fill="#196e69"/>
-  <rect x="212" y="129" width="196.5" height="8" rx="3" fill="#245c9c"/>
-  <text x="530" y="127" fill="#131c26" font-size="11.5" font-weight="600">100% / 100% / 0.634</text>
+  <rect x="212" y="109" width="300" height="8" rx="3" fill="#3b6e1c"/>
+  <rect x="212" y="119" width="294.6" height="8" rx="3" fill="#196e69"/>
+  <rect x="212" y="129" width="300" height="8" rx="3" fill="#245c9c"/>
+  <text x="522" y="127" fill="#131c26" font-size="11.5" font-weight="600">100% / 98.2% / 100%</text>
 
-  <!-- Row 2: SELFIES Greedy -->
-  <text x="200" y="175" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SELFIES Greedy (T=0.3)</text>
-  <rect x="212" y="159" width="310" height="8" rx="3" fill="#3b6e1c"/>
-  <rect x="212" y="169" width="310" height="8" rx="3" fill="#196e69"/>
-  <rect x="212" y="179" width="202.7" height="8" rx="3" fill="#245c9c"/>
-  <text x="530" y="177" fill="#131c26" font-size="11.5" font-weight="600">100% / 100% / 0.654</text>
+  <!-- Row 2: SELFIES Temp 1.0 -->
+  <text x="200" y="175" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SELFIES Temp (T=1.0)</text>
+  <rect x="212" y="159" width="300" height="8" rx="3" fill="#3b6e1c"/>
+  <rect x="212" y="169" width="299.1" height="8" rx="3" fill="#196e69"/>
+  <rect x="212" y="179" width="300" height="8" rx="3" fill="#245c9c"/>
+  <text x="522" y="177" fill="#131c26" font-size="11.5" font-weight="600">100% / 99.7% / 100%</text>
 
   <!-- Row 3: CharRNN -->
   <text x="200" y="225" fill="#556575" font-size="12" text-anchor="end">CharRNN (SMILES LSTM)</text>
-  <rect x="212" y="209" width="243.4" height="8" rx="3" fill="#c04b2a"/>
-  <rect x="212" y="219" width="310" height="8" rx="3" fill="#196e69" opacity="0.75"/>
-  <rect x="212" y="229" width="231.3" height="8" rx="3" fill="#245c9c" opacity="0.75"/>
-  <text x="530" y="227" fill="#556575" font-size="11.5">78.5% / 100% / 0.746</text>
+  <rect x="212" y="209" width="238.5" height="8" rx="3" fill="#c04b2a"/>
+  <rect x="212" y="219" width="300" height="8" rx="3" fill="#196e69" opacity="0.75"/>
+  <rect x="212" y="229" width="300" height="8" rx="3" fill="#245c9c" opacity="0.75"/>
+  <text x="522" y="227" fill="#556575" font-size="11.5">79.5% / 100% / 100%</text>
 
   <!-- Row 4: BRICS Fragment -->
   <text x="200" y="275" fill="#556575" font-size="12" text-anchor="end">Fragment Recombination</text>
-  <rect x="212" y="259" width="310" height="8" rx="3" fill="#3b6e1c" opacity="0.7"/>
-  <rect x="212" y="269" width="310" height="8" rx="3" fill="#196e69" opacity="0.7"/>
-  <rect x="212" y="279" width="175.2" height="8" rx="3" fill="#245c9c" opacity="0.7"/>
-  <text x="530" y="277" fill="#556575" font-size="11.5">100% / 100% / 0.565</text>
+  <rect x="212" y="259" width="300" height="8" rx="3" fill="#3b6e1c" opacity="0.7"/>
+  <rect x="212" y="269" width="294.3" height="8" rx="3" fill="#196e69" opacity="0.7"/>
+  <rect x="212" y="279" width="300" height="8" rx="3" fill="#245c9c" opacity="0.7"/>
+  <text x="522" y="277" fill="#556575" font-size="11.5">100% / 98.1% / 100%</text>
 
   <!-- Row 5: Train Resample -->
   <text x="200" y="325" fill="#556575" font-size="12" text-anchor="end">Train Resample (ceiling)</text>
-  <rect x="212" y="309" width="310" height="8" rx="3" fill="#8896a5"/>
-  <rect x="212" y="319" width="2" height="8" rx="1" fill="#c04b2a"/>
-  <rect x="212" y="329" width="228.8" height="8" rx="3" fill="#8896a5"/>
-  <text x="530" y="327" fill="#556575" font-size="11.5">100% / 0.0% / 0.738</text>
+  <rect x="212" y="309" width="300" height="8" rx="3" fill="#8896a5"/>
+  <rect x="212" y="319" width="295.2" height="8" rx="3" fill="#8896a5"/>
+  <rect x="212" y="329" width="2" height="8" rx="1" fill="#c04b2a"/>
+  <text x="522" y="327" fill="#556575" font-size="11.5">100% / 98.4% / 0.0%</text>
 
   <line x1="658" y1="28" x2="658" y2="344" stroke="#dde4ec" stroke-width="1.2"/>
 
   <!-- Right top panel: CSCA Retrieval -->
   <text x="686" y="42" fill="#131c26" font-size="16" font-weight="600">CSCA Property → Structure Retrieval</text>
-  <text x="686" y="63" fill="#556575" font-size="12.5">Symmetric InfoNCE latent space (2048-d ECFP4 ↔ 8-d props)</text>
+  <text x="686" y="63" fill="#556575" font-size="12.5">Symmetric InfoNCE latent space (2048-d ECFP4 ↔ 8-d props, 107 ep)</text>
 
   <text x="802" y="99" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">CSCA (Ours)</text>
   <rect x="814" y="84" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="84" width="189" height="18" rx="4" fill="#3b6e1c"/>
-  <text x="1094" y="97.5" fill="#131c26" font-size="11.5" font-weight="600">R@1 70% · R@5 100%</text>
+  <rect x="814" y="84" width="202.5" height="18" rx="4" fill="#3b6e1c"/>
+  <text x="1094" y="97.5" fill="#131c26" font-size="11.5" font-weight="600">R@1 75% · R@5 100%</text>
 
   <text x="802" y="129" fill="#556575" font-size="12" text-anchor="end">PCA Baseline</text>
   <rect x="814" y="114" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="114" width="27" height="18" rx="4" fill="#8896a5"/>
-  <text x="1094" y="127.5" fill="#556575" font-size="11.5">R@1 0% · R@5 10%</text>
+  <rect x="814" y="114" width="67.5" height="18" rx="4" fill="#8896a5"/>
+  <text x="1094" y="127.5" fill="#556575" font-size="11.5">R@1 0% · R@5 25%</text>
 
   <text x="802" y="159" fill="#556575" font-size="12" text-anchor="end">Autoencoder</text>
   <rect x="814" y="144" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="144" width="40.5" height="18" rx="4" fill="#c04b2a"/>
-  <text x="1094" y="157.5" fill="#556575" font-size="11.5">R@1 5% · R@5 15%</text>
+  <rect x="814" y="144" width="54" height="18" rx="4" fill="#c04b2a"/>
+  <text x="1094" y="157.5" fill="#556575" font-size="11.5">R@1 5% · R@5 20%</text>
 
-  <!-- Right bottom panel: Confidence Calibration -->
+  <!-- Right bottom panel: Supervised GNN Encoders & Calibration -->
   <line x1="686" y1="184" x2="1172" y2="184" stroke="#e6ecf2" stroke-width="1"/>
-  <text x="686" y="212" fill="#131c26" font-size="16" font-weight="600">Confidence Calibration Benchmark (ECE ↓)</text>
-  <text x="686" y="232" fill="#556575" font-size="12.5">Overconfident-score benchmark (200 fit / 100 test) · Platt −89.9% ECE</text>
+  <text x="686" y="212" fill="#131c26" font-size="16" font-weight="600">Supervised GNN Encoders (kNN QED MAE ↓)</text>
+  <text x="686" y="232" fill="#556575" font-size="12.5">5,000 ZINC250K train / 400 test · GIN −36.3% MAE vs. 2048-d Morgan FP</text>
 
-  <text x="802" y="264" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">Platt Scaling</text>
+  <text x="802" y="264" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">GIN (128-d)</text>
   <rect x="814" y="249" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="249" width="25.6" height="18" rx="4" fill="#196e69"/>
-  <text x="1094" y="262.5" fill="#131c26" font-size="11.5" font-weight="600">ECE 0.032 (Brier 0.251)</text>
+  <rect x="814" y="249" width="153.5" height="18" rx="4" fill="#196e69"/>
+  <text x="1094" y="262.5" fill="#131c26" font-size="11.5" font-weight="600">MAE 0.0614 (−36.3%)</text>
 
-  <text x="802" y="294" fill="#556575" font-size="12" text-anchor="end">Temp. Scaling</text>
+  <text x="802" y="294" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SchNet (128-d)</text>
   <rect x="814" y="279" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="279" width="68.9" height="18" rx="4" fill="#245c9c"/>
-  <text x="1094" y="292.5" fill="#556575" font-size="11.5">ECE 0.085 (Brier 0.255)</text>
+  <rect x="814" y="279" width="178.5" height="18" rx="4" fill="#245c9c"/>
+  <text x="1094" y="292.5" fill="#131c26" font-size="11.5" font-weight="600">MAE 0.0714 (−25.9%)</text>
 
-  <text x="802" y="324" fill="#556575" font-size="12" text-anchor="end">Uncalibrated</text>
+  <text x="802" y="324" fill="#556575" font-size="12" text-anchor="end">Morgan FP (2048)</text>
   <rect x="814" y="309" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="309" width="255.9" height="18" rx="4" fill="#c04b2a"/>
-  <text x="1094" y="322.5" fill="#556575" font-size="11.5">ECE 0.316 (Brier 0.357)</text>
+  <rect x="814" y="309" width="241" height="18" rx="4" fill="#c04b2a"/>
+  <text x="1094" y="322.5" fill="#556575" font-size="11.5">MAE 0.0964 (baseline)</text>
 
-  <text x="686" y="354" fill="#556575" font-size="11">Receipts: benchmarks/results/{zinc250k,baseline,benchmark}_results.json</text>
+  <text x="686" y="354" fill="#556575" font-size="11">Receipts: benchmarks/results/{zinc250k,baseline,conditioning_ablation,benchmark}_results.json</text>
 </svg>
