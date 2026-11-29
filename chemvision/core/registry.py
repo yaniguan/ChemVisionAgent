@@ -13,10 +13,9 @@ import hashlib
 import json
 import shutil
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-
 
 # ---------------------------------------------------------------------------
 # Experiment Tracker
@@ -72,7 +71,7 @@ class ExperimentTracker:
         notes: str = "",
     ) -> ExperimentRun:
         """Create a new experiment run."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         ts = now.strftime("%Y%m%dT%H%M%S%f")
         run_id = f"{experiment_name}_{ts}"
         run = ExperimentRun(
@@ -107,7 +106,7 @@ class ExperimentTracker:
         run = self._load_run(run_id)
         if run is None:
             raise KeyError(f"Run not found: {run_id}")
-        run.finished_at = datetime.now(timezone.utc).isoformat()
+        run.finished_at = datetime.now(UTC).isoformat()
         run.status = status
         self._save_run(run)
         return run
@@ -218,7 +217,7 @@ class ModelRegistry:
         mv = ModelVersion(
             model_name=model_name,
             version=next_version,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
             checkpoint_path=str(dest),
             config=config or {},
             metrics=metrics or {},

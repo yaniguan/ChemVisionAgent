@@ -77,7 +77,8 @@ print("Train MW range: computed from SMILES")
 
 # Extend properties with RDKit descriptors for richer conditioning
 from rdkit import Chem
-from rdkit.Chem import Descriptors, QED as QED_mod
+from rdkit.Chem import QED as QED_mod
+from rdkit.Chem import Descriptors
 
 
 def compute_full_props(smiles_list: list[str]) -> np.ndarray:
@@ -109,7 +110,6 @@ print(f"  Done in {time.perf_counter() - t0:.1f}s, shape={train_full_props.shape
 print()
 
 from chemvision.eval.moses_metrics import compute_moses_metrics
-
 
 # ═══════════════════════════════════════════════════════════════════════════
 # PHASE 2: BASELINE METHODS
@@ -171,7 +171,7 @@ print("=" * 70)
 print("PHASE 3: SELFIES GENERATOR TRAINING")
 print("=" * 70)
 
-from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
 gen_config = SELFIESGenConfig(
     cond_dim=train_full_props.shape[1],
@@ -422,8 +422,8 @@ encoder_results["SchNet (128)"] = {
 }
 
 # Measure embedding quality via kNN property prediction
-from sklearn.neighbors import KNeighborsRegressor
 from sklearn.metrics import mean_absolute_error
+from sklearn.neighbors import KNeighborsRegressor
 
 enc_props = train_full_props[:enc_subset]
 test_enc_smiles = test_smiles[:200]

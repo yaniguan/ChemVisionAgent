@@ -12,7 +12,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-
 # ═══════════════════════════════════════════════════════════════════════════
 # Gap 1: Model Registry + Experiment Tracker
 # ═══════════════════════════════════════════════════════════════════════════
@@ -35,6 +34,7 @@ class TestExperimentTracker:
 
     def test_list_runs(self, tmp_path: Path) -> None:
         import time
+
         from chemvision.core.registry import ExperimentTracker
 
         tracker = ExperimentTracker(tmp_path / "exp")
@@ -48,6 +48,7 @@ class TestExperimentTracker:
 
     def test_compare_runs(self, tmp_path: Path) -> None:
         import time
+
         from chemvision.core.registry import ExperimentTracker
 
         tracker = ExperimentTracker(tmp_path / "exp")
@@ -150,6 +151,7 @@ class TestModelRegistry:
 class TestCLI:
     def test_serve_command_exists(self) -> None:
         from typer.testing import CliRunner
+
         from chemvision.cli import app
 
         runner = CliRunner()
@@ -159,6 +161,7 @@ class TestCLI:
 
     def test_audit_command_exists(self) -> None:
         from typer.testing import CliRunner
+
         from chemvision.cli import app
 
         runner = CliRunner()
@@ -167,6 +170,7 @@ class TestCLI:
 
     def test_reason_command_exists(self) -> None:
         from typer.testing import CliRunner
+
         from chemvision.cli import app
 
         runner = CliRunner()
@@ -281,6 +285,7 @@ class TestHNSWVectorStore:
     def test_hnsw_performance_at_scale(self) -> None:
         """10K molecules should search in <5ms."""
         import time
+
         from chemvision.retrieval.vector_store import MoleculeVectorStore
 
         store = MoleculeVectorStore(dim=256, use_hnsw=True)

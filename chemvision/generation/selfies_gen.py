@@ -33,15 +33,15 @@ from typing import Any
 
 import numpy as np
 import selfies as sf
-from selfies.exceptions import DecoderError, EncoderError
 from rdkit import Chem
+from selfies.exceptions import DecoderError, EncoderError
 
 logger = logging.getLogger(__name__)
 
 try:
     import torch
-    import torch.nn as nn
     import torch.nn.functional as F
+    from torch import nn
 
     _HAS_TORCH = True
 except ImportError:

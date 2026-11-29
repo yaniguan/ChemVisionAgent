@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import base64
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from chemvision.audit.degradation import ReliabilityEnvelope
 from chemvision.audit.matrix import CapabilityMatrix
-
 
 # ---------------------------------------------------------------------------
 # Deployment recommendation thresholds
@@ -134,7 +133,7 @@ class AuditReportGenerator:
 
     def _section_header(self) -> str:
         model_name = self.envelope.model_name if self.envelope else "unknown"
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
         return (
             f"# ChemVision VLM Capability Audit Report\n\n"
             f"**Model:** `{model_name}`  \n"

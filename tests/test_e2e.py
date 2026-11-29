@@ -34,7 +34,6 @@ from chemvision.agent.planner import AgentPlanner
 from chemvision.agent.report import AnalysisReport
 from chemvision.data.synthetic_generator import XRDImageGenerator
 
-
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------

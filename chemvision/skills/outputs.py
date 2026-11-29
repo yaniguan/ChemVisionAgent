@@ -13,7 +13,6 @@ from pydantic import Field
 
 from chemvision.skills.base import SkillResult
 
-
 # ---------------------------------------------------------------------------
 # analyze_structure
 # ---------------------------------------------------------------------------

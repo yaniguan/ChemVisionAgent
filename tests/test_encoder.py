@@ -7,7 +7,6 @@ from PIL import Image as PILImage
 
 from chemvision.models.encoder import DynamicResolutionEncoder, EncoderConfig, PatchEmbeddings
 
-
 # ---------------------------------------------------------------------------
 # EncoderConfig schema
 # ---------------------------------------------------------------------------

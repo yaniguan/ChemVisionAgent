@@ -13,7 +13,6 @@ from pydantic import BaseModel, Field
 from chemvision.data.schema import ImageRecord
 from chemvision.models.base import BaseVisionModel
 
-
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------

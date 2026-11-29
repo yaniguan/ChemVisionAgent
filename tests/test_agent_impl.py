@@ -22,7 +22,6 @@ from chemvision.agent.report import AnalysisReport
 from chemvision.agent.tool_log import ToolCallLog
 from chemvision.agent.trace import AgentStep, AgentTrace, StepType
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------

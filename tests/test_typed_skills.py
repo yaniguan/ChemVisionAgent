@@ -27,7 +27,6 @@ from chemvision.skills.outputs import (
 from chemvision.skills.skill_registry import DEFAULT_REGISTRY, SkillRegistry
 from chemvision.skills.validate_caption import ValidateCaptionSkill
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

@@ -89,7 +89,7 @@ class DynamicResolutionEncoder:
         """Load the vision backbone and initialise the lightweight saliency scorer."""
         try:
             import torch
-            import torch.nn as nn
+            from torch import nn
             from transformers import AutoModel, AutoProcessor
         except ImportError as exc:
             raise ImportError(

@@ -110,7 +110,7 @@ class TestNumericEdgeCases:
     def test_nan_property_values(self) -> None:
         """NaN property values are detected during train()."""
         pytest.importorskip("torch")
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
         smiles = ["CCO", "c1ccccc1"]
@@ -121,7 +121,7 @@ class TestNumericEdgeCases:
     def test_inf_property_values(self) -> None:
         """Inf property values are detected during train()."""
         pytest.importorskip("torch")
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
         smiles = ["CCO", "c1ccccc1"]
@@ -133,7 +133,8 @@ class TestNumericEdgeCases:
         """Zero temperature should be rejected (division by zero)."""
         pytest.importorskip("torch")
         from unittest.mock import MagicMock
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
         gen.model = MagicMock()  # mock model so .eval() works
@@ -148,7 +149,8 @@ class TestNumericEdgeCases:
         """Negative temperature should be rejected."""
         pytest.importorskip("torch")
         from unittest.mock import MagicMock
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
         gen.model = MagicMock()
@@ -162,6 +164,7 @@ class TestNumericEdgeCases:
     def test_confidence_out_of_bounds_skill_result(self) -> None:
         """SkillResult rejects confidence outside [0, 1]."""
         from pydantic import ValidationError
+
         from chemvision.skills.base import SkillResult
 
         with pytest.raises(ValidationError):
@@ -173,6 +176,7 @@ class TestNumericEdgeCases:
     def test_confidence_out_of_bounds_tool_call_log(self) -> None:
         """ToolCallLog rejects confidence outside [0, 1]."""
         from pydantic import ValidationError
+
         from chemvision.agent.tool_log import ToolCallLog
 
         with pytest.raises(ValidationError):
@@ -191,8 +195,8 @@ class TestNumericEdgeCases:
 
     def test_confidence_valid_bounds(self) -> None:
         """SkillResult and ToolCallLog accept boundary values 0.0 and 1.0."""
-        from chemvision.skills.base import SkillResult
         from chemvision.agent.tool_log import ToolCallLog
+        from chemvision.skills.base import SkillResult
 
         r0 = SkillResult(skill_name="t", raw_output="x", confidence=0.0)
         assert r0.confidence == 0.0
@@ -214,7 +218,7 @@ class TestDataValidation:
     def test_properties_shape_mismatch(self) -> None:
         """Mismatched properties length vs smiles_list raises ValueError."""
         pytest.importorskip("torch")
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
         smiles = ["CCO", "c1ccccc1", "CC"]
@@ -225,7 +229,7 @@ class TestDataValidation:
     def test_properties_dim_mismatch(self) -> None:
         """Properties with wrong feature dim raises ValueError."""
         pytest.importorskip("torch")
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=8))
         smiles = ["CCO", "c1ccccc1"]
@@ -256,7 +260,7 @@ class TestModelEdgeCases:
     def test_single_molecule_training(self) -> None:
         """Training on 1 molecule returns TrainResult (may not converge)."""
         pytest.importorskip("torch")
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
         smiles = ["CCO"]
@@ -269,7 +273,8 @@ class TestModelEdgeCases:
         """generate() with empty target_properties returns empty list."""
         pytest.importorskip("torch")
         from unittest.mock import MagicMock
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
         gen.model = MagicMock()
@@ -294,7 +299,7 @@ class TestModelEdgeCases:
     def test_gin_no_edges_molecule(self) -> None:
         """Single-atom molecule (no bonds) is handled by GIN encoder."""
         pytest.importorskip("torch")
-        from chemvision.models.gnn import smiles_to_graph, GINEncoder
+        from chemvision.models.gnn import GINEncoder, smiles_to_graph
 
         # Single atom: [Na] has no bonds
         g = smiles_to_graph("[Na]")
@@ -369,7 +374,7 @@ class TestBoundaryConditions:
     def test_top_k_larger_than_vocab(self) -> None:
         """top_k > vocab_size is clamped via min() in generate()."""
         pytest.importorskip("torch")
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         config = SELFIESGenConfig(cond_dim=2, max_len=10, n_layers=1)
         gen = SELFIESGenerator(config)
@@ -427,7 +432,8 @@ class TestBoundaryConditions:
         """generate() rejects NaN in target_properties."""
         pytest.importorskip("torch")
         from unittest.mock import MagicMock
-        from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+
+        from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
         gen = SELFIESGenerator(SELFIESGenConfig(cond_dim=2))
         gen.model = MagicMock()

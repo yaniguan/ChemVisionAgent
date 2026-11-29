@@ -22,14 +22,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel, Field
-
 
 # ---------------------------------------------------------------------------
 # Schema
@@ -186,7 +185,7 @@ class DataStore:
         if not record.record_id:
             record.record_id = record.compute_id()
         if not record.created_at:
-            record.created_at = datetime.now(timezone.utc).isoformat()
+            record.created_at = datetime.now(UTC).isoformat()
 
         # Quality scoring
         quality, flags = self._scorer.score(record)

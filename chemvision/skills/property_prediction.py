@@ -27,7 +27,6 @@ from chemvision.retrieval.pubchem_client import PubChemClient
 from chemvision.retrieval.vector_store import MoleculeVectorStore
 from chemvision.skills.base import BaseSkill, SkillResult
 
-
 # ---------------------------------------------------------------------------
 # Output model
 # ---------------------------------------------------------------------------

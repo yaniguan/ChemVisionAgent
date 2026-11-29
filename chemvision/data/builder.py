@@ -135,7 +135,7 @@ class DatasetBuilder:
                         n_questions_per_difficulty=syn_cfg.n_questions_per_difficulty,
                     )
                     all_records.extend(records)
-                except (OSError, IOError, ValueError) as exc:
+                except (OSError, ValueError) as exc:
                     logger.warning("Skipping synthetic file %s: %s", file_path, exc)
 
         # ---- literature scraper pipeline ---------------------------------
@@ -153,7 +153,7 @@ class DatasetBuilder:
             try:
                 records = scraper.scrape(scr_cfg.identifiers)
                 all_records.extend(records)
-            except (OSError, IOError, ValueError) as exc:
+            except (OSError, ValueError) as exc:
                 logger.error("Scraper pipeline failed: %s", exc)
 
         # ---- fallback: raw image collect + annotate ----------------------
@@ -163,7 +163,7 @@ class DatasetBuilder:
                     all_records.append(self.annotate(image_path))
                 except NotImplementedError:
                     raise
-                except (OSError, IOError, ValueError) as exc:
+                except (OSError, ValueError) as exc:
                     logger.warning("Skipping %s: %s", image_path, exc)
 
         return self._split(all_records)

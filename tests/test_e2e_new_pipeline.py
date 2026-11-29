@@ -351,8 +351,8 @@ class TestPropertyPredictor:
 
 class TestParetoMCTS:
     def setup_method(self) -> None:
+        from chemvision.generation.pareto_mcts import Objective, ParetoMCTS
         from chemvision.generation.property_predictor import PropertyPredictor
-        from chemvision.generation.pareto_mcts import ParetoMCTS, Objective
 
         pred = PropertyPredictor(use_mace=False)
         self.objectives = [
@@ -388,8 +388,8 @@ class TestParetoMCTS:
 
     def test_search_is_deterministic(self) -> None:
         """Same seed → same Pareto front."""
+        from chemvision.generation.pareto_mcts import Objective, ParetoMCTS
         from chemvision.generation.property_predictor import PropertyPredictor
-        from chemvision.generation.pareto_mcts import ParetoMCTS, Objective
 
         pred = PropertyPredictor(use_mace=False)
         objs = [Objective("qed", fn=lambda s: pred.predict(s).qed or 0, direction="max")]
@@ -466,8 +466,8 @@ class TestPropertyPredictionSkill:
 
     def test_pareto_candidates_are_typed(self) -> None:
         from chemvision.skills.property_prediction import (
-            PropertyPredictionSkill,
             OptimisedCandidate,
+            PropertyPredictionSkill,
         )
 
         skill = PropertyPredictionSkill()
@@ -491,11 +491,11 @@ class TestEndToEndTiming:
 
     def test_full_pipeline_completes_in_time(self) -> None:
         """All layers combined should complete in < 30 s on a laptop CPU."""
-        from chemvision.models.mol_encoder import MolecularEncoder
+        from chemvision.generation.pareto_mcts import Objective, ParetoMCTS
         from chemvision.generation.property_predictor import PropertyPredictor
-        from chemvision.generation.pareto_mcts import ParetoMCTS, Objective
-        from chemvision.physics.symmetry import CrystalSymmetryAnalyzer
+        from chemvision.models.mol_encoder import MolecularEncoder
         from chemvision.physics.scherrer import ScherrerAnalyzer
+        from chemvision.physics.symmetry import CrystalSymmetryAnalyzer
         from chemvision.retrieval.vector_store import MoleculeVectorStore
 
         t0 = time.perf_counter()

@@ -629,7 +629,7 @@ with tab_mol:
             )
 
             if st.button("🚀 Run Pareto MCTS", type="primary", key="run_mcts"):
-                from chemvision.generation.pareto_mcts import ParetoMCTS, Objective
+                from chemvision.generation.pareto_mcts import Objective, ParetoMCTS
 
                 pred_fn = _get_predictor()
                 objectives = [
@@ -1257,7 +1257,7 @@ with tab_bench:
 
             # 8. Pareto MCTS (small run)
             t0 = time.perf_counter()
-            from chemvision.generation.pareto_mcts import ParetoMCTS, Objective
+            from chemvision.generation.pareto_mcts import Objective, ParetoMCTS
 
             objectives = [
                 Objective("qed", fn=lambda s: pred.predict(s).qed or 0, direction="max"),

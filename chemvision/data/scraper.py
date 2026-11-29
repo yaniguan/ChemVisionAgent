@@ -107,7 +107,7 @@ class LiteratureScraper:
             try:
                 records = self._process_identifier(ident)
                 all_records.extend(records)
-            except (OSError, IOError, requests.RequestException, ValueError) as exc:
+            except (OSError, requests.RequestException, ValueError) as exc:
                 logger.warning("Skipping %r: %s", ident, exc)
             time.sleep(self.request_delay)
         return all_records

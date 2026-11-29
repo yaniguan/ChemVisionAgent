@@ -177,7 +177,7 @@ recall_ae = retrieval_recall_at_k(prop_emb_ae, fp_emb_ae)
 print(f"  Autoencoder:       {recall_ae}")
 
 # --- CSCA (ours) ---
-from chemvision.models.csca import CSCATrainer, CSCAConfig
+from chemvision.models.csca import CSCAConfig, CSCATrainer
 
 csca_config = CSCAConfig(
     fp_dim=fps.shape[1],
@@ -464,8 +464,8 @@ print("=" * 70)
 print("BENCHMARK 3: Pareto MCTS vs Baselines — Multi-Objective Optimisation")
 print("=" * 70)
 
+from chemvision.generation.pareto_mcts import Candidate, Objective, ParetoMCTS
 from chemvision.generation.property_predictor import PropertyPredictor
-from chemvision.generation.pareto_mcts import ParetoMCTS, Objective, Candidate
 
 pred = PropertyPredictor(use_mace=False)
 SEED_MOL = "CC(=O)Oc1ccccc1C(=O)O"

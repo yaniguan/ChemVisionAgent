@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 try:
     import torch
-    import torch.nn as nn
+    from torch import nn
 
     _HAS_TORCH = True
 except ImportError:

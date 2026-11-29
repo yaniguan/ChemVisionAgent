@@ -16,7 +16,6 @@ from chemvision.audit.degradation import (
     ReliabilityEnvelope,
 )
 
-
 # ---------------------------------------------------------------------------
 # DegradationConfig schema
 # ---------------------------------------------------------------------------

@@ -15,17 +15,17 @@ if TYPE_CHECKING:
     from chemvision.skills.skill_registry import DEFAULT_REGISTRY, SkillRegistry
 
 __all__ = [
-    "__version__",
-    "ChemVisionAgent",
+    "DEFAULT_REGISTRY",
     "AgentConfig",
     "AnalysisReport",
     "BaseSkill",
-    "SkillResult",
+    "ChemVisionAgent",
     "SkillRegistry",
-    "DEFAULT_REGISTRY",
-    "register_skill",
+    "SkillResult",
+    "__version__",
     "get_skill",
     "list_skills",
+    "register_skill",
 ]
 
 _LAZY_IMPORTS: dict[str, tuple[str, str]] = {

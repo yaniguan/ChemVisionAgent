@@ -3,4 +3,4 @@
 from chemvision.retrieval.pubchem_client import PubChemClient
 from chemvision.retrieval.vector_store import MoleculeVectorStore
 
-__all__ = ["PubChemClient", "MoleculeVectorStore"]
+__all__ = ["MoleculeVectorStore", "PubChemClient"]

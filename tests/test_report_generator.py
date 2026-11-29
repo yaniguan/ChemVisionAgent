@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-
 from chemvision.audit.degradation import DegradationResult, ReliabilityEnvelope
 from chemvision.audit.matrix import CapabilityMatrix, MatrixConfig
 from chemvision.audit.report_generator import (
@@ -13,7 +12,6 @@ from chemvision.audit.report_generator import (
     _accuracy_recommendation,
     _fmt_pct,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers

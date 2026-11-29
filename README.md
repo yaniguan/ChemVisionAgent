@@ -68,10 +68,13 @@ print(sym.summary, f"| Mean TiO2 grain size: {grain_nm:.1f} nm")
 
 # 2) Multi-objective Pareto MCTS analogue search around Aspirin
 pred = PropertyPredictor(use_mace=False)
-mcts = ParetoMCTS([
-    Objective("qed", fn=lambda s: pred.predict(s).qed or 0.0, direction="max"),
-    Objective("sa", fn=lambda s: pred.predict(s).sa_score or 10.0, direction="min"),
-], seed=42)
+mcts = ParetoMCTS(
+    [
+        Objective("qed", fn=lambda s: pred.predict(s).qed or 0.0, direction="max"),
+        Objective("sa", fn=lambda s: pred.predict(s).sa_score or 10.0, direction="min"),
+    ],
+    seed=42,
+)
 front = mcts.search("CC(=O)Oc1ccccc1C(=O)O", n_iterations=60)
 print(f"Rank-0 Pareto front: {len(front)} valid analogues | top SMILES: {front[0].smiles}")
 ```
@@ -110,14 +113,20 @@ Embed the agent in Python with confidence gating and custom skills:
 ```python
 from chemvision import AgentConfig, ChemVisionAgent
 
-agent = ChemVisionAgent(AgentConfig(
-    confidence_threshold=0.75,   # sets report.low_confidence_flag if any skill < 0.75
-    max_steps=8,
-    use_extended_thinking=False,
-))
+agent = ChemVisionAgent(
+    AgentConfig(
+        confidence_threshold=0.75,  # sets report.low_confidence_flag if any skill < 0.75
+        max_steps=8,
+        use_extended_thinking=False,
+    )
+)
 report = agent.run(
     question="Compare the TiO2 XRD patterns across 200, 400, and 600 °C and identify the phase transition.",
-    image_paths=["demo_images/xrd_200C.png", "demo_images/xrd_400C.png", "demo_images/xrd_600C.png"],
+    image_paths=[
+        "demo_images/xrd_200C.png",
+        "demo_images/xrd_400C.png",
+        "demo_images/xrd_600C.png",
+    ],
 )
 print(report.final_answer)
 print("Low-confidence flag:", report.low_confidence_flag, "| Steps:", report.num_steps)

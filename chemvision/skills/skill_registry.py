@@ -11,7 +11,7 @@ seven built-in skills pre-registered.
 
 from __future__ import annotations
 
-from typing import Iterator
+from collections.abc import Iterator
 
 from chemvision.skills.base import BaseSkill
 from chemvision.skills.registry import _REGISTRY, get_skill, list_skills, register_skill
@@ -99,7 +99,7 @@ class SkillRegistry:
 
 
 # ---------------------------------------------------------------------------
-# Auto-register the seven built-in skills
+# Auto-register the nine built-in skills
 # ---------------------------------------------------------------------------
 # Imported here (not at package level) to avoid circular-import issues.
 

@@ -7,7 +7,8 @@ that would otherwise bottleneck on sequential processing.
 from __future__ import annotations
 
 import concurrent.futures
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 import numpy as np
 

@@ -160,7 +160,7 @@ else:
     # Cloud fallback (Anthropic Claude)
     model = AnthropicVisionFallback(
         api_key=config.anthropic_api_key,
-        model=config.planning_model,      # claude-sonnet-4-20250514
+        model=config.planning_model,  # claude-sonnet-4-20250514
         max_tokens=4096,
     )
 ```
@@ -345,9 +345,9 @@ generate_conformer(smiles: str, seed=42) → ConformerResult
 @dataclass
 class ConformerResult:
     smiles: str
-    atomic_numbers: list[int]              # e.g., [6, 6, 8, 8, 6, 6, ...]
-    coordinates: list[list[float]]         # (N_atoms, 3) in Ångströms
-    energy_kcal: float | None              # UFF energy in kcal/mol
+    atomic_numbers: list[int]  # e.g., [6, 6, 8, 8, 6, 6, ...]
+    coordinates: list[list[float]]  # (N_atoms, 3) in Ångströms
+    energy_kcal: float | None  # UFF energy in kcal/mol
     success: bool
 ```
 
@@ -405,24 +405,24 @@ LATENCY:  < 10 ms per call
 
 **Input:**
 ```python
-lattice: np.ndarray              # (3, 3) — rows are lattice vectors in Å
-positions: np.ndarray            # (N, 3) — fractional coordinates [0, 1)
-atomic_numbers: np.ndarray       # (N,) — Z values (e.g., 29 for Cu)
+lattice: np.ndarray  # (3, 3) — rows are lattice vectors in Å
+positions: np.ndarray  # (N, 3) — fractional coordinates [0, 1)
+atomic_numbers: np.ndarray  # (N,) — Z values (e.g., 29 for Cu)
 ```
 
 **Output:**
 ```python
 @dataclass
 class SymmetryResult:
-    space_group_number: int | None       # 1–230
-    space_group_symbol: str              # e.g., "Fm-3m"
-    crystal_system: str                  # cubic | hexagonal | trigonal | tetragonal |
-                                         # orthorhombic | monoclinic | triclinic
-    point_group: str                     # e.g., "m-3m"
-    hall_symbol: str                     # e.g., "-F 4 2 3"
-    wyckoff_letters: list[str]           # e.g., ["a", "a", "a", "a"]
-    equivalent_atoms: list[int]          # symmetry-equivalent atom indices
-    is_valid: bool                       # False if spglib failed
+    space_group_number: int | None  # 1–230
+    space_group_symbol: str  # e.g., "Fm-3m"
+    crystal_system: str  # cubic | hexagonal | trigonal | tetragonal |
+    # orthorhombic | monoclinic | triclinic
+    point_group: str  # e.g., "m-3m"
+    hall_symbol: str  # e.g., "-F 4 2 3"
+    wyckoff_letters: list[str]  # e.g., ["a", "a", "a", "a"]
+    equivalent_atoms: list[int]  # symmetry-equivalent atom indices
+    is_valid: bool  # False if spglib failed
 ```
 
 **Convenience method:**
@@ -456,7 +456,7 @@ where cy = (cosα - cosβ·cosγ) / sinγ
 
 **Input:**
 ```python
-peaks: list[tuple[float, float]]         # [(2θ in degrees, FWHM in degrees), ...]
+peaks: list[tuple[float, float]]  # [(2θ in degrees, FWHM in degrees), ...]
 ```
 
 **Output per peak:**
@@ -467,9 +467,9 @@ class GrainSizeResult:
     fwhm_deg: float
     wavelength_angstrom: float = 1.5406
     scherrer_k: float = 0.9
-    grain_size_angstrom: float | None     # D in Å
-    grain_size_nm: float | None           # D / 10
-    valid: bool                           # False if FWHM ≤ 0
+    grain_size_angstrom: float | None  # D in Å
+    grain_size_nm: float | None  # D / 10
+    valid: bool  # False if FWHM ≤ 0
 ```
 
 **Integration with ExtractSpectrumSkill:**
@@ -477,9 +477,7 @@ class GrainSizeResult:
 # After extracting peaks from XRD image:
 spectrum: SpectrumData = extract_spectrum_skill(image, model, spectrum_type="XRD")
 peaks_for_scherrer = [
-    (peak.position, peak.fwhm)
-    for peak in spectrum.peaks
-    if peak.fwhm is not None and peak.fwhm > 0
+    (peak.position, peak.fwhm) for peak in spectrum.peaks if peak.fwhm is not None and peak.fwhm > 0
 ]
 grain_sizes = ScherrerAnalyzer().analyze_peaks(peaks_for_scherrer)
 mean_size = ScherrerAnalyzer().mean_grain_size_nm(peaks_for_scherrer)
@@ -514,23 +512,23 @@ class PropertyResult:
     smiles: str
 
     # ── RDKit tier (always present) ──────────────────────────
-    mw: float | None                       # Molecular weight (g/mol)
-    logp: float | None                     # Wildman-Crippen LogP
-    tpsa: float | None                     # Topological polar surface area (Å²)
-    qed: float | None                      # Drug-likeness [0, 1]
-    sa_score: float | None                 # Synthetic accessibility [1, 10]
-    hbd: int | None                        # H-bond donors
-    hba: int | None                        # H-bond acceptors
+    mw: float | None  # Molecular weight (g/mol)
+    logp: float | None  # Wildman-Crippen LogP
+    tpsa: float | None  # Topological polar surface area (Å²)
+    qed: float | None  # Drug-likeness [0, 1]
+    sa_score: float | None  # Synthetic accessibility [1, 10]
+    hbd: int | None  # H-bond donors
+    hba: int | None  # H-bond acceptors
     rotatable_bonds: int | None
 
     # ── MACE-MP-0 tier (optional, for crystals) ─────────────
-    energy_ev: float | None                # Total potential energy (eV)
+    energy_ev: float | None  # Total potential energy (eV)
     forces_ev_ang: list[list[float]] | None  # Per-atom forces (eV/Å)
 
     # ── Derived scores ───────────────────────────────────────
-    drug_score: float | None               # QED × (1 - SA/10)
-    synthesisability: str                  # easy | moderate | hard | very_hard
-    backend: str                           # "rdkit" | "mace-mp-0" | "none"
+    drug_score: float | None  # QED × (1 - SA/10)
+    synthesisability: str  # easy | moderate | hard | very_hard
+    backend: str  # "rdkit" | "mace-mp-0" | "none"
     warnings: list[str]
 ```
 
@@ -551,10 +549,11 @@ sa_score > 7  → "very_hard"
 **MACE-MP-0 backend (when `mace-torch` installed):**
 ```python
 from mace.calculators import mace_mp
+
 calc = mace_mp(model="small", dispersion=False, default_dtype="float32", device="cpu")
 atoms.calc = calc
-energy = atoms.get_potential_energy()    # eV
-forces = atoms.get_forces()              # (N, 3) eV/Å
+energy = atoms.get_potential_energy()  # eV
+forces = atoms.get_forces()  # (N, 3) eV/Å
 ```
 
 | MACE-MP-0 Spec | Value |
@@ -613,8 +612,10 @@ def dominates(self, other) -> bool:
     """A dominates B iff A ≥ B in all objectives and A > B in at least one."""
     better_any = False
     for k in self.scores:
-        if self.scores[k] < other.scores[k]: return False
-        if self.scores[k] > other.scores[k]: better_any = True
+        if self.scores[k] < other.scores[k]:
+            return False
+        if self.scores[k] > other.scores[k]:
+            better_any = True
     return better_any
 ```
 
@@ -656,8 +657,8 @@ search(seed_smiles, n_iterations=100)
 @dataclass
 class Candidate:
     smiles: str
-    scores: dict[str, float]               # {obj_name: normalised_score}
-    pareto_rank: int                        # 0 = Pareto front
+    scores: dict[str, float]  # {obj_name: normalised_score}
+    pareto_rank: int  # 0 = Pareto front
 ```
 
 ---
@@ -723,14 +724,14 @@ return AnalysisReport.build(question, paths, answer, tool_logs, steps, threshold
 **Planner ↔ Skill name mapping:**
 ```python
 _PLANNER_TO_REGISTRY = {
-    "analyze_structure":  "analyze_structure",
-    "extract_spectrum":   "extract_spectrum_data",
+    "analyze_structure": "analyze_structure",
+    "extract_spectrum": "extract_spectrum_data",
     "compare_structures": "compare_structures",
-    "validate_caption":   "validate_figure_caption",
-    "detect_anomaly":     "detect_anomaly",
-    "extract_reaction":   "extract_reaction",
+    "validate_caption": "validate_figure_caption",
+    "detect_anomaly": "detect_anomaly",
+    "extract_reaction": "extract_reaction",
     "analyze_microscopy": "analyze_microscopy",
-    "identify_molecule":  "molecular_structure",
+    "identify_molecule": "molecular_structure",
     "predict_properties": "property_prediction",
 }
 ```
@@ -740,14 +741,14 @@ _PLANNER_TO_REGISTRY = {
 class AnalysisReport(BaseModel):
     question: str
     image_paths: list[str]
-    final_answer: str                         # synthesised text answer
-    tool_logs: list[ToolCallLog]              # per-skill invocation records
-    low_confidence_flag: bool                 # True if ANY confidence < threshold
+    final_answer: str  # synthesised text answer
+    tool_logs: list[ToolCallLog]  # per-skill invocation records
+    low_confidence_flag: bool  # True if ANY confidence < threshold
     min_intermediate_confidence: float | None
     num_steps: int
     created_at: datetime
-    trace_steps: list[dict]                   # full Thought/Action/Observation trace
-    structured_data: dict                     # parsed JSON from final_answer (if valid)
+    trace_steps: list[dict]  # full Thought/Action/Observation trace
+    structured_data: dict  # parsed JSON from final_answer (if valid)
 ```
 
 ---
@@ -811,9 +812,9 @@ return critical_param = mid
 @dataclass
 class ReliabilityEnvelope:
     model_name: str
-    threshold: float                         # 0.7 default
-    results: dict[str, DegradationResult]    # per degradation type
-    evaluated_at: str                        # ISO timestamp
+    threshold: float  # 0.7 default
+    results: dict[str, DegradationResult]  # per degradation type
+    evaluated_at: str  # ISO timestamp
 ```
 
 ---
@@ -824,27 +825,29 @@ class ReliabilityEnvelope:
 
 ```python
 # ── Input ────────────────────────────────────────────
-class ImageRecord(BaseModel):              # chemvision/data/schema.py
+class ImageRecord(BaseModel):  # chemvision/data/schema.py
     id: str
     image_path: Path
-    domain: ImageDomain                    # spectroscopy | microscopy | chromatography |
-                                           # molecular_diagram | crystal_structure | simulation | other
+    domain: ImageDomain  # spectroscopy | microscopy | chromatography |
+    # molecular_diagram | crystal_structure | simulation | other
     question: str
     answer: str
-    bbox: list[float] | None               # normalised [x0, y0, x1, y1]
+    bbox: list[float] | None  # normalised [x0, y0, x1, y1]
     difficulty: Literal["easy", "medium", "hard"] | None
     source: str | None
     metadata: dict[str, object]
 
+
 # ── Intermediate (Agent) ─────────────────────────────
-class AgentStep(BaseModel):                # chemvision/agent/trace.py
+class AgentStep(BaseModel):  # chemvision/agent/trace.py
     step_index: int
-    step_type: StepType                    # thought | action | observation | final_answer
+    step_type: StepType  # thought | action | observation | final_answer
     content: str
     skill_name: str | None
     timestamp: datetime
 
-class ToolCallLog(BaseModel):              # chemvision/agent/tool_log.py
+
+class ToolCallLog(BaseModel):  # chemvision/agent/tool_log.py
     skill_name: str
     inputs: dict[str, Any]
     output_summary: str
@@ -853,8 +856,9 @@ class ToolCallLog(BaseModel):              # chemvision/agent/tool_log.py
     timestamp: datetime
     raw_output: str
 
+
 # ── Output (Report) ──────────────────────────────────
-class AnalysisReport(BaseModel):           # chemvision/agent/report.py
+class AnalysisReport(BaseModel):  # chemvision/agent/report.py
     question: str
     image_paths: list[str]
     final_answer: str

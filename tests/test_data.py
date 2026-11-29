@@ -30,7 +30,6 @@ from chemvision.data.schema import (
     SyntheticConfig,
 )
 
-
 # ===========================================================================
 # Existing tests (unchanged — must keep passing)
 # ===========================================================================

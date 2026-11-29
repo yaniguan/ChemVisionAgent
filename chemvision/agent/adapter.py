@@ -50,7 +50,7 @@ class AnthropicVisionFallback:
     def _get_client(self) -> Any:
         if self._client is None:
             try:
-                import anthropic  # noqa: PLC0415
+                import anthropic
             except ImportError as exc:  # pragma: no cover
                 raise ImportError(
                     "anthropic package is required for AnthropicVisionFallback. "

@@ -20,7 +20,7 @@ from chemvision.audit.degradation import (
     DegradationTester,
     ReliabilityEnvelope,
 )
-from chemvision.audit.matrix import CapabilityMatrix, MatrixConfig, TaskType, Difficulty
+from chemvision.audit.matrix import CapabilityMatrix, Difficulty, MatrixConfig, TaskType
 from chemvision.audit.report import AuditReport
 from chemvision.audit.report_generator import AuditReportGenerator
 from chemvision.audit.runner import AuditRunner
@@ -28,14 +28,14 @@ from chemvision.audit.runner import AuditRunner
 __all__ = [
     "AuditConfig",
     "AuditReport",
+    "AuditReportGenerator",
     "AuditRunner",
     "CapabilityMatrix",
-    "MatrixConfig",
-    "TaskType",
-    "Difficulty",
-    "DegradationTester",
     "DegradationConfig",
     "DegradationResult",
+    "DegradationTester",
+    "Difficulty",
+    "MatrixConfig",
     "ReliabilityEnvelope",
-    "AuditReportGenerator",
+    "TaskType",
 ]

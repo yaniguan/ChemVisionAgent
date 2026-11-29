@@ -15,7 +15,7 @@ import json
 import logging
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -372,7 +372,7 @@ def main() -> None:
             "n_layers": N_LAYERS,
             "n_gen_per_target": N_GEN_PER_TARGET,
             "n_test_targets": N_TEST_TARGETS,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "total_time_s": round(total_time, 1),
         },
         "variants": all_results,

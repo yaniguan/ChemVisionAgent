@@ -15,7 +15,6 @@ from chemvision.audit.matrix import (
     MatrixConfig,
 )
 
-
 # ---------------------------------------------------------------------------
 # MatrixConfig schema
 # ---------------------------------------------------------------------------
@@ -140,7 +139,7 @@ def test_score_answer_wrong_answer() -> None:
 
 def _make_record(tmp_path: Path, task_type: str, difficulty: str, answer: str, idx: int):
     """Create a minimal ImageRecord backed by a real temporary image."""
-    from chemvision.data.schema import ImageRecord, ImageDomain
+    from chemvision.data.schema import ImageDomain, ImageRecord
 
     img_path = tmp_path / f"img_{idx}.png"
     PILImage.new("RGB", (32, 32), color=(idx * 30 % 256, 0, 0)).save(img_path)
@@ -189,7 +188,7 @@ def test_run_evaluation_scores_correctly(tmp_path: Path) -> None:
 
 
 def test_run_evaluation_unknown_task_type_uses_fallback(tmp_path: Path) -> None:
-    from chemvision.data.schema import ImageRecord, ImageDomain
+    from chemvision.data.schema import ImageDomain, ImageRecord
 
     img_path = tmp_path / "img.png"
     PILImage.new("RGB", (32, 32)).save(img_path)

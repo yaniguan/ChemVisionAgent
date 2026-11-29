@@ -1,6 +1,7 @@
 """Generate ChemVisionAgent pipeline architecture figure (no-emoji version)."""
 
 import os
+
 import matplotlib
 
 matplotlib.use("Agg")

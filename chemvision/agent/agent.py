@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
-from typing import Any, Generator, Union
+from collections.abc import Generator
+from datetime import UTC, datetime
+from typing import Any
 
 from PIL import Image
 
@@ -79,11 +80,11 @@ class ChemVisionAgent:
         if self.config.model is not None:
             model_id = self.config.model.model_name_or_path.lower()
             if "qwen" in model_id:
-                from chemvision.models.qwen_vl import QwenVLWrapper  # noqa: PLC0415
+                from chemvision.models.qwen_vl import QwenVLWrapper
 
                 self._vision_model = QwenVLWrapper(self.config.model)
             else:
-                from chemvision.models.llava import LLaVAWrapper  # noqa: PLC0415
+                from chemvision.models.llava import LLaVAWrapper
 
                 self._vision_model = LLaVAWrapper(self.config.model)
             self._vision_model.load()
@@ -143,7 +144,7 @@ class ChemVisionAgent:
         self,
         question: str,
         image_paths: list[str],
-    ) -> Generator[Union[AgentStep, "AnalysisReport"], None, None]:
+    ) -> Generator[AgentStep | AnalysisReport, None, None]:
         """Execute the ReAct loop, yielding each :class:`AgentStep` live.
 
         The final item yielded is the completed :class:`AnalysisReport`.
@@ -264,7 +265,7 @@ class ChemVisionAgent:
                 break
 
         trace.final_answer = final_answer
-        trace.finished_at = datetime.now(timezone.utc)
+        trace.finished_at = datetime.now(UTC)
 
         yield AnalysisReport.build(
             question=question,

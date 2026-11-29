@@ -34,8 +34,8 @@ from __future__ import annotations
 import logging
 import math
 import random
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from rdkit import Chem
 
@@ -73,7 +73,7 @@ class Candidate:
     scores: dict[str, float] = field(default_factory=dict)
     pareto_rank: int = 0  # 0 = non-dominated (Pareto front)
 
-    def dominates(self, other: "Candidate") -> bool:
+    def dominates(self, other: Candidate) -> bool:
         """Return True if self Pareto-dominates *other* (better in all, strictly better in ≥1).
 
         All scores are pre-normalised so higher = better (Objective.evaluate handles direction).
@@ -186,17 +186,17 @@ def _mutate_smiles(smiles: str, rng: random.Random) -> list[str]:
 class _Node:
     """A MCTS tree node storing one SMILES string."""
 
-    __slots__ = ("smiles", "parent", "children", "visits", "q_values", "_objectives")
+    __slots__ = ("_objectives", "children", "parent", "q_values", "smiles", "visits")
 
     def __init__(
         self,
         smiles: str,
         objectives: list[Objective],
-        parent: "_Node | None" = None,
+        parent: _Node | None = None,
     ) -> None:
         self.smiles = smiles
         self.parent = parent
-        self.children: list["_Node"] = []
+        self.children: list[_Node] = []
         self.visits: int = 0
         self._objectives = objectives
         self.q_values: dict[str, float] = {o.name: 0.0 for o in objectives}

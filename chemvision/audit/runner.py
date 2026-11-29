@@ -47,8 +47,9 @@ class AuditRunner:
 
     def run(self) -> AuditReport:
         """Execute all probes and aggregate results into an :class:`AuditReport`."""
-        from chemvision.skills.registry import get_skill
         from PIL import Image as PILImage
+
+        from chemvision.skills.registry import get_skill
 
         records = self._load_records()
         probe_names = self.discover_probes()

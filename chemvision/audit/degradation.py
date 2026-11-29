@@ -6,17 +6,17 @@ import io
 import json
 import math
 import random
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from PIL.Image import Image
 from pydantic import BaseModel, Field
 
 from chemvision.data.schema import ImageRecord
 from chemvision.models.base import BaseVisionModel
-
 
 # ---------------------------------------------------------------------------
 # Config + result schemas
@@ -85,7 +85,7 @@ class ReliabilityEnvelope:
 
     def __post_init__(self) -> None:
         if not self.evaluated_at:
-            self.evaluated_at = datetime.now(timezone.utc).isoformat()
+            self.evaluated_at = datetime.now(UTC).isoformat()
 
     def save_json(self, path: Path) -> Path:
         """Serialise to *path* (created/overwritten) and return it."""

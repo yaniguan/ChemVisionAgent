@@ -33,7 +33,6 @@ from typing import Any, NamedTuple
 
 import numpy as np
 
-
 # ---------------------------------------------------------------------------
 # Physical constants
 # ---------------------------------------------------------------------------
@@ -305,7 +304,7 @@ class XRDImageGenerator:
             if y_val > 0.15:
                 ax.annotate(
                     f"{phase_label}({peak.assignment})",
-                    xy=(peak.two_theta, y_val * (af if af >= rf else rf) + background[0]),
+                    xy=(peak.two_theta, y_val * (max(af, rf)) + background[0]),
                     xytext=(0, 8),
                     textcoords="offset points",
                     ha="center",

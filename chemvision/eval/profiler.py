@@ -9,7 +9,6 @@ from __future__ import annotations
 import time
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 
@@ -61,7 +60,7 @@ class LatencyProfiler:
             self._start = time.perf_counter()
             return self
 
-        def __exit__(self, *_: Any) -> None:
+        def __exit__(self, *_: object) -> None:
             elapsed_ms = (time.perf_counter() - self._start) * 1000
             self._timings.append(elapsed_ms)
 

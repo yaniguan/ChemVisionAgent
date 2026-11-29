@@ -33,10 +33,11 @@ from selfies.exceptions import DecoderError
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from rdkit import Chem
-from rdkit.Chem import Descriptors, QED as QED_mod
+from rdkit.Chem import QED as QED_mod
+from rdkit.Chem import Descriptors
 
 from chemvision.core.reproducibility import set_global_seed
-from chemvision.eval.moses_metrics import compute_moses_metrics, MOSESMetrics
+from chemvision.eval.moses_metrics import MOSESMetrics, compute_moses_metrics
 
 set_global_seed(42)
 
@@ -154,7 +155,7 @@ print(
 
 # --- SELFIES Generator (ours) ---
 print("  SELFIES Generator (ours) — training...")
-from chemvision.generation.selfies_gen import SELFIESGenerator, SELFIESGenConfig
+from chemvision.generation.selfies_gen import SELFIESGenConfig, SELFIESGenerator
 
 t0 = time.perf_counter()
 gen_config = SELFIESGenConfig(

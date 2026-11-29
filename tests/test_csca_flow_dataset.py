@@ -23,7 +23,6 @@ import numpy as np
 import pytest
 import torch
 
-
 # ═══════════════════════════════════════════════════════════════════════════
 # Dataset Builder
 # ═══════════════════════════════════════════════════════════════════════════
@@ -110,7 +109,7 @@ def training_data(tmp_path: Path):
 
 class TestCSCAModel:
     def test_model_forward(self) -> None:
-        from chemvision.models.csca import CSCAModel, CSCAConfig
+        from chemvision.models.csca import CSCAConfig, CSCAModel
 
         model = CSCAModel(CSCAConfig(fp_dim=64, prop_dim=4, latent_dim=16, hidden_dim=32))
         fp = torch.randn(8, 64)
@@ -120,7 +119,7 @@ class TestCSCAModel:
         assert loss.item() > 0
 
     def test_model_encodes_to_latent(self) -> None:
-        from chemvision.models.csca import CSCAModel, CSCAConfig
+        from chemvision.models.csca import CSCAConfig, CSCAModel
 
         model = CSCAModel(CSCAConfig(fp_dim=64, prop_dim=4, latent_dim=16, hidden_dim=32))
         fp = torch.randn(5, 64)
@@ -133,7 +132,7 @@ class TestCSCAModel:
     def test_train_converges(self, training_data) -> None:
         """CRITICAL: verify the CSCA model actually learns (loss decreases)."""
         fps, props, _ = training_data
-        from chemvision.models.csca import CSCATrainer, CSCAConfig
+        from chemvision.models.csca import CSCAConfig, CSCATrainer
 
         config = CSCAConfig(
             fp_dim=fps.shape[1],
@@ -157,7 +156,7 @@ class TestCSCAModel:
     def test_retrieval_accuracy(self, training_data) -> None:
         """After training, given a property vector, can we retrieve the correct molecule?"""
         fps, props, _ = training_data
-        from chemvision.models.csca import CSCATrainer, CSCAConfig
+        from chemvision.models.csca import CSCAConfig, CSCATrainer
 
         config = CSCAConfig(
             fp_dim=fps.shape[1], prop_dim=props.shape[1], latent_dim=32, hidden_dim=64, seed=42
@@ -170,7 +169,7 @@ class TestCSCAModel:
 
     def test_retrieve_returns_indices(self, training_data) -> None:
         fps, props, _ = training_data
-        from chemvision.models.csca import CSCATrainer, CSCAConfig
+        from chemvision.models.csca import CSCAConfig, CSCATrainer
 
         config = CSCAConfig(
             fp_dim=fps.shape[1], prop_dim=props.shape[1], latent_dim=32, hidden_dim=64, seed=42
@@ -184,7 +183,7 @@ class TestCSCAModel:
 
     def test_encode_latent_space(self, training_data) -> None:
         fps, props, _ = training_data
-        from chemvision.models.csca import CSCATrainer, CSCAConfig
+        from chemvision.models.csca import CSCAConfig, CSCATrainer
 
         config = CSCAConfig(
             fp_dim=fps.shape[1], prop_dim=props.shape[1], latent_dim=32, hidden_dim=64, seed=42
@@ -197,7 +196,7 @@ class TestCSCAModel:
     def test_reproducibility(self, training_data) -> None:
         """Same seed → same training result."""
         fps, props, _ = training_data
-        from chemvision.models.csca import CSCATrainer, CSCAConfig
+        from chemvision.models.csca import CSCAConfig, CSCATrainer
 
         config = CSCAConfig(
             fp_dim=fps.shape[1], prop_dim=props.shape[1], latent_dim=16, hidden_dim=32, seed=99
@@ -222,8 +221,8 @@ class TestCSCAModel:
 class TestFlowMatcher:
     def test_vector_field_net_shapes(self) -> None:
         from chemvision.generation._experimental.flow_matcher import (
-            _VectorFieldNet,
             FlowMatcherConfig,
+            _VectorFieldNet,
         )
 
         config = FlowMatcherConfig(fp_dim=64, cond_dim=4, hidden_dim=32, n_layers=2)
@@ -353,7 +352,7 @@ class TestFullPipeline:
         fps, props, splits = MolecularDatasetBuilder.load_arrays(tmp_path / "data")
 
         # 2. Train CSCA
-        from chemvision.models.csca import CSCATrainer, CSCAConfig
+        from chemvision.models.csca import CSCAConfig, CSCATrainer
 
         csca_config = CSCAConfig(
             fp_dim=fps.shape[1],

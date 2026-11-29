@@ -11,7 +11,6 @@ from PIL.Image import Image
 
 from chemvision.models.base import BaseVisionModel
 
-
 # ---------------------------------------------------------------------------
 # Output data structures
 # ---------------------------------------------------------------------------

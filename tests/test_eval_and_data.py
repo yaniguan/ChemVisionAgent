@@ -18,7 +18,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-
 # ═══════════════════════════════════════════════════════════════════════════
 # MetricsSuite
 # ═══════════════════════════════════════════════════════════════════════════
@@ -261,7 +260,7 @@ class TestLatencyProfiler:
 
 class TestDataStore:
     def test_ingest_and_query(self, tmp_path: Path) -> None:
-        from chemvision.data.pipeline import DataStore, DataRecord
+        from chemvision.data.pipeline import DataRecord, DataStore
 
         store = DataStore(tmp_path / "store")
         record = DataRecord(smiles="CCO", domain="molecular", source="pubchem")
@@ -273,7 +272,7 @@ class TestDataStore:
         assert len(df) == 1
 
     def test_deduplication(self, tmp_path: Path) -> None:
-        from chemvision.data.pipeline import DataStore, DataRecord
+        from chemvision.data.pipeline import DataRecord, DataStore
 
         store = DataStore(tmp_path / "store")
         r1 = DataRecord(smiles="CCO", domain="molecular", source="pubchem")
@@ -309,7 +308,7 @@ class TestDataStore:
         assert "invalid_smiles" in flags_bad
 
     def test_parquet_persistence(self, tmp_path: Path) -> None:
-        from chemvision.data.pipeline import DataStore, DataRecord
+        from chemvision.data.pipeline import DataRecord, DataStore
 
         store = DataStore(tmp_path / "store")
         store.ingest(DataRecord(smiles="CCO", domain="molecular", source="test"))
@@ -320,7 +319,7 @@ class TestDataStore:
         assert store2.count() == 2
 
     def test_split_deterministic(self, tmp_path: Path) -> None:
-        from chemvision.data.pipeline import DataStore, DataRecord
+        from chemvision.data.pipeline import DataRecord, DataStore
 
         store = DataStore(tmp_path / "store")
         for i in range(100):
@@ -334,7 +333,7 @@ class TestDataStore:
         assert len(test1) == 10
 
     def test_stats(self, tmp_path: Path) -> None:
-        from chemvision.data.pipeline import DataStore, DataRecord
+        from chemvision.data.pipeline import DataRecord, DataStore
 
         store = DataStore(tmp_path / "store")
         store.ingest(DataRecord(smiles="CCO", domain="molecular", source="pubchem"))

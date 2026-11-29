@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -49,7 +49,7 @@ class AnalysisReport(BaseModel):
     )
 
     num_steps: int = Field(0, description="Total number of ReAct steps taken.")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     # Full reasoning trace (thought + action + observation steps)
     trace_steps: list[dict[str, Any]] = Field(
@@ -81,7 +81,7 @@ class AnalysisReport(BaseModel):
         num_steps: int = 0,
         confidence_threshold: float = 0.75,
         trace_steps: list[dict[str, Any]] | None = None,
-    ) -> "AnalysisReport":
+    ) -> AnalysisReport:
         """Construct an :class:`AnalysisReport` with confidence propagation.
 
         Scans *tool_logs* for any call whose ``confidence`` is below

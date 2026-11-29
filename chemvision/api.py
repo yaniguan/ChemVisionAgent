@@ -55,7 +55,7 @@ _STATE = _AppState()
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: ARG001
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialise the agent once at startup; clean up on shutdown."""
     cfg = AgentConfig()  # reads ANTHROPIC_API_KEY from env
     _STATE.agent = ChemVisionAgent(cfg)
