@@ -5,6 +5,8 @@ Domains generated:
   1. crystal_structure : Multi-view ASE crystal projections + lattice/density/Bravais QA
   2. spectroscopy      : Cu K-alpha TiO2 XRD diffractograms + phase/Scherrer grain-size QA
   3. molecular_diagram : RDKit 2D molecular depictions + formula/ring/Lipinski/MW QA
+  4. microscopy        : (--five_domains) Calibrated SEM nanoparticle micrographs + morphology/size QA
+  5. other (reactions) : (--five_domains) RDKit reaction schemes + reaction class/solvent/temp/yield QA
 
 Splits are strictly disjoint by image file (80% train / 10% val / 10% test) so no
 figure ever appears across train and evaluation splits.
@@ -228,6 +230,240 @@ def _build_molecular_records(
     return records
 
 
+def _build_microscopy_records(
+    img_dir: Path, n_images: int = 50, seed: int = 42
+) -> list[ImageRecord]:
+    """Render synthetic SEM/TEM nanoparticle micrographs with calibrated scale bars."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.patches as mpatches
+    import matplotlib.pyplot as plt
+
+    img_dir.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(seed)
+    records: list[ImageRecord] = []
+    idx = 0
+
+    morphologies = ["spherical", "rod-like", "hexagonal"]
+    scale_bars_nm = [50, 100, 200]
+
+    for k in range(1, n_images + 1):
+        morph = morphologies[(k - 1) % len(morphologies)]
+        sb_nm = scale_bars_nm[(k - 1) % len(scale_bars_nm)]
+        fov_nm = sb_nm * 5.0
+        n_particles = int(rng.integers(18, 55))
+        mean_d_nm = float(rng.uniform(0.18 * sb_nm, 0.75 * sb_nm))
+        std_d_nm = float(mean_d_nm * rng.uniform(0.06, 0.28))
+        diameters = np.clip(rng.normal(mean_d_nm, std_d_nm, size=n_particles), 4.0, fov_nm * 0.25)
+        actual_mean = float(np.mean(diameters))
+        pdi = float((np.std(diameters) / max(actual_mean, 1e-6)) ** 2)
+        dist_type = "monodisperse" if pdi < 0.03 else "polydisperse"
+
+        fig, ax = plt.subplots(figsize=(4.5, 4.5), dpi=100)
+        bg = rng.normal(0.18, 0.03, size=(256, 256)).clip(0, 1)
+        ax.imshow(bg, cmap="gray", vmin=0, vmax=1, extent=[0, fov_nm, 0, fov_nm])
+
+        xs = rng.uniform(0.1 * fov_nm, 0.9 * fov_nm, size=n_particles)
+        ys = rng.uniform(0.15 * fov_nm, 0.9 * fov_nm, size=n_particles)
+        for px, py, d in zip(xs, ys, diameters):
+            bright = float(rng.uniform(0.68, 0.95))
+            if morph == "spherical":
+                patch: mpatches.Patch = mpatches.Circle(
+                    (px, py), radius=d / 2.0, color=(bright, bright, bright), alpha=0.9
+                )
+            elif morph == "rod-like":
+                ang = float(rng.uniform(0, 180))
+                patch = mpatches.Rectangle(
+                    (px - d * 0.8, py - d * 0.22),
+                    d * 1.6,
+                    d * 0.44,
+                    angle=ang,
+                    color=(bright, bright, bright),
+                    alpha=0.9,
+                )
+            else:
+                patch = mpatches.RegularPolygon(
+                    (px, py),
+                    numVertices=6,
+                    radius=d / 2.0,
+                    color=(bright, bright, bright),
+                    alpha=0.9,
+                )
+            ax.add_patch(patch)
+
+        sb_x0 = fov_nm * 0.68
+        sb_y0 = fov_nm * 0.07
+        ax.plot([sb_x0, sb_x0 + sb_nm], [sb_y0, sb_y0], color="white", lw=4)
+        ax.text(
+            sb_x0 + sb_nm / 2.0,
+            sb_y0 + fov_nm * 0.03,
+            f"{sb_nm} nm",
+            color="white",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+            fontweight="bold",
+        )
+        ax.set_title(
+            f"SEM — {morph} NPs (N={n_particles}, D={actual_mean:.1f} nm)",
+            fontsize=8.5,
+        )
+        ax.set_xlim(0, fov_nm)
+        ax.set_ylim(0, fov_nm)
+        ax.axis("off")
+
+        png_path = (img_dir / f"sem_{k:04d}.png").resolve()
+        fig.tight_layout()
+        fig.savefig(png_path, dpi=100, bbox_inches="tight", facecolor="white")
+        plt.close(fig)
+
+        qa_items: list[tuple[str, str, str]] = [
+            (
+                "What is the calibrated scale bar length shown in this SEM micrograph?",
+                f"{sb_nm} nm",
+                "easy",
+            ),
+            (
+                "What is the dominant nanoparticle morphology observed in this micrograph?",
+                morph,
+                "easy",
+            ),
+            (
+                "How many nanoparticles (N) are counted in this micrograph?",
+                str(n_particles),
+                "medium",
+            ),
+            (
+                "What is the mean nanoparticle diameter D (in nm) reported in this micrograph?",
+                f"{actual_mean:.1f} nm",
+                "hard",
+            ),
+        ]
+        for q, a, diff in qa_items:
+            idx += 1
+            records.append(
+                ImageRecord(
+                    id=f"sem_{idx:04d}",
+                    image_path=png_path,
+                    domain=ImageDomain.MICROSCOPY,
+                    question=q,
+                    answer=a,
+                    difficulty=diff,  # type: ignore[arg-type]
+                    source="synthetic_sem_micrograph",
+                    metadata={
+                        "morphology": morph,
+                        "scale_bar_nm": sb_nm,
+                        "mean_d_nm": round(actual_mean, 2),
+                        "dist": dist_type,
+                    },
+                )
+            )
+    return records
+
+
+def _build_reaction_records(
+    img_dir: Path, n_schemes: int = 45, seed: int = 42
+) -> list[ImageRecord]:
+    """Render annotated chemical reaction schemes via RDKit + Matplotlib."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from rdkit.Chem import AllChem, Draw
+
+    img_dir.mkdir(parents=True, exist_ok=True)
+    rng = random.Random(seed)
+    templates = [
+        (
+            "Suzuki cross-coupling",
+            "c1ccc(Br)cc1.OB(O)c1ccccc1>>c1ccc(-c2ccccc2)cc1",
+            "Pd(PPh3)4",
+            "THF/H2O",
+            80,
+        ),
+        ("Esterification", "CC(=O)O.CCO>>CC(=O)OCC", "H2SO4", "EtOH", 78),
+        ("Amide coupling", "c1ccccc1C(=O)O.CCN>>CCNC(=O)c1ccccc1", "HATU, DIPEA", "DMF", 25),
+        ("SN2 alkylation", "Oc1ccccc1.CCBr>>CCOc1ccccc1", "K2CO3", "Acetone", 60),
+        ("Nitro reduction", "O=[N+]([O-])c1ccccc1>>Nc1ccccc1", "H2, Pd/C", "MeOH", 25),
+        (
+            "Aldol condensation",
+            "CC(=O)C.O=Cc1ccccc1>>CC(=O)/C=C/c1ccccc1",
+            "NaOH",
+            "EtOH/H2O",
+            25,
+        ),
+        (
+            "Diels-Alder cycloaddition",
+            "C=CC=C.C=CC(=O)OC>>COC(=O)C1CC=CCC1",
+            "None (thermal)",
+            "Toluene",
+            110,
+        ),
+        ("Boc deprotection", "CC(C)(C)OC(=O)NCCc1ccccc1>>NCCc1ccccc1", "TFA", "DCM", 25),
+        (
+            "Sonogashira coupling",
+            "Ic1ccccc1.C#Cc1ccccc1>>c1ccc(C#Cc2ccccc2)cc1",
+            "PdCl2(PPh3)2, CuI",
+            "Et3N",
+            65,
+        ),
+    ]
+
+    records: list[ImageRecord] = []
+    idx = 0
+    for k in range(1, n_schemes + 1):
+        rxn_type, rxn_smarts, cat, solv, base_t = templates[(k - 1) % len(templates)]
+        temp_c = base_t + rng.choice([-5, 0, 5, 10])
+        yld = rng.randint(68, 97)
+
+        rxn = AllChem.ReactionFromSmarts(rxn_smarts, useSmiles=True)
+        rxn_img = Draw.ReactionToImage(rxn, subImgSize=(260, 200))
+
+        fig, ax = plt.subplots(figsize=(7.5, 2.8), dpi=110)
+        ax.imshow(rxn_img)
+        ax.axis("off")
+        ax.set_title(
+            f"{rxn_type}  |  Reagents: {cat}  |  Solvent: {solv}, {temp_c} °C  |  Yield: {yld}%",
+            fontsize=8.5,
+            fontweight="bold",
+        )
+        png_path = (img_dir / f"rxn_{k:04d}.png").resolve()
+        fig.tight_layout()
+        fig.savefig(png_path, dpi=110, bbox_inches="tight", facecolor="white")
+        plt.close(fig)
+
+        qa_items: list[tuple[str, str, str]] = [
+            ("What reaction class is depicted in this synthesis scheme?", rxn_type, "easy"),
+            (
+                "What percentage yield is reported for the product in this reaction scheme?",
+                f"{yld}%",
+                "easy",
+            ),
+            ("What solvent system is specified for this reaction?", solv, "medium"),
+            (
+                "At what temperature (in °C) is this chemical reaction conducted?",
+                f"{temp_c} °C",
+                "hard",
+            ),
+        ]
+        for q, a, diff in qa_items:
+            idx += 1
+            records.append(
+                ImageRecord(
+                    id=f"rxn_{idx:04d}",
+                    image_path=png_path,
+                    domain=ImageDomain.OTHER,
+                    question=q,
+                    answer=a,
+                    difficulty=diff,  # type: ignore[arg-type]
+                    source="synthetic_rdkit_reaction",
+                    metadata={"reaction_type": rxn_type, "solvent": solv, "yield_pct": yld},
+                )
+            )
+    return records
+
+
 def split_by_image(
     records: list[ImageRecord],
     train_ratio: float = 0.8,
@@ -267,6 +503,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build multi-domain VLM VQA dataset.")
     parser.add_argument("--output_dir", type=Path, default=Path("data/processed"))
     parser.add_argument("--n_molecules", type=int, default=80)
+    parser.add_argument(
+        "--five_domains",
+        action="store_true",
+        help="Include SEM microscopy and reaction schemes.",
+    )
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -285,6 +526,16 @@ def main() -> None:
     print(f"  Molecular records : {len(mol_recs)}")
 
     all_records = crystal_recs + xrd_recs + mol_recs
+    if args.five_domains:
+        sem_recs = _build_microscopy_records(
+            images_root / "microscopy", n_images=55, seed=args.seed
+        )
+        print(f"  Microscopy records: {len(sem_recs)}")
+        rxn_recs = _build_reaction_records(images_root / "reactions", n_schemes=50, seed=args.seed)
+        print(f"  Reaction records  : {len(rxn_recs)}")
+        all_records.extend(sem_recs)
+        all_records.extend(rxn_recs)
+
     splits = split_by_image(all_records, seed=args.seed)
 
     # Verify zero image overlap

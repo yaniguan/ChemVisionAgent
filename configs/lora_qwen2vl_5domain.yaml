@@ -1,0 +1,39 @@
+# LoRA v2 fine-tuning configuration (5-domain ChemVision VQA, r=32)
+# -----------------------------------------------------------------
+base_model:
+  model_name_or_path: "Qwen/Qwen2-VL-2B-Instruct"
+  device: "cuda"
+  dtype: "bfloat16"
+  max_new_tokens: 128
+  temperature: 0.0
+  use_flash_attention: false
+
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+target_modules:
+  - "q_proj"
+  - "k_proj"
+  - "v_proj"
+  - "o_proj"
+  - "gate_proj"
+  - "up_proj"
+  - "down_proj"
+
+output_dir: "checkpoints/qwen2vl-chemvision-lora-5domain"
+num_train_epochs: 4
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+learning_rate: 1.5e-4
+merge_weights: false
+
+dataset_dir: "data/processed_5domain"
+train_split: "train"
+val_split: "val"
+
+wandb_project: "chemvision-lora"
+wandb_run_name: "qwen2vl-2b-lora-5domain-r32"
+wandb_tags:
+  - "qwen2-vl"
+  - "lora-r32"
+  - "5-domains"

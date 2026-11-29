@@ -146,9 +146,11 @@ def main() -> None:
         proc_kwargs["max_pixels"] = 512 * 28 * 28
     processor = AutoProcessor.from_pretrained(args.base_model, **proc_kwargs)
 
-    cls_loader = getattr(
-        transformers, "AutoModelForImageTextToText", transformers.AutoModelForVision2Seq
+    cls_loader = getattr(transformers, "AutoModelForImageTextToText", None) or getattr(
+        transformers, "AutoModelForVision2Seq", None
     )
+    if cls_loader is None:
+        from transformers import AutoModelForCausalLM as cls_loader  # type: ignore[assignment]
     vlm_dtype = (
         torch.bfloat16
         if (torch.cuda.is_available() and torch.cuda.is_bf16_supported())
