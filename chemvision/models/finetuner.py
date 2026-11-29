@@ -211,7 +211,7 @@ class PeftFineTuner:
             per_device_eval_batch_size=1 if use_grad_ckpt else per_dev_bs,
             gradient_accumulation_steps=grad_accum,
             learning_rate=cfg.learning_rate,
-            warmup_ratio=0.05,
+            warmup_steps=10,
             lr_scheduler_type="cosine",
             report_to=["wandb"] if _wandb_enabled() else ["none"],
             save_strategy="epoch",

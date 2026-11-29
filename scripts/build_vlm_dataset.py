@@ -75,7 +75,7 @@ def _build_crystal_records(img_dir: Path, seed: int = 42) -> list[ImageRecord]:
                 source_path=img_dir / f"{stem}.vasp",
                 total_energy=-3.85 * len(atoms),
             )
-            png_path = gen._render_structure(ps, img_dir)
+            png_path = gen._render(ps, img_dir)
             qa_pairs = gen._generate_qa_pairs(ps, n_per_difficulty=2)
             for qa in qa_pairs:
                 idx += 1
