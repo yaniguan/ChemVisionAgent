@@ -1,0 +1,116 @@
+{
+  "base_model": "Qwen/Qwen2-VL-2B-Instruct",
+  "adapter_dir": "checkpoints/qwen2vl-chemvision-lora",
+  "n_test_records": 98,
+  "n_degradation_subset": 24,
+  "zero_shot": {
+    "capability_matrix": {
+      "crystal_structure": {
+        "easy": 0.4167,
+        "medium": 1.0,
+        "hard": 0.0,
+        "overall": 0.5667
+      },
+      "molecular_diagram": {
+        "easy": 0.5,
+        "medium": 0.0,
+        "hard": 0.0,
+        "overall": 0.125
+      },
+      "spectroscopy": {
+        "easy": 0.8889,
+        "medium": 1.0,
+        "hard": 1.0,
+        "overall": 0.9444
+      }
+    },
+    "degradation_curves": {
+      "gaussian_noise": {
+        "0": 0.625,
+        "20": 0.6667,
+        "50": 0.6667,
+        "80": 0.7083
+      },
+      "jpeg_compression": {
+        "95": 0.625,
+        "40": 0.6667,
+        "15": 0.6667,
+        "5": 0.7083
+      },
+      "occlusion": {
+        "0": 0.625,
+        "0.15": 0.6667,
+        "0.35": 0.5833,
+        "0.55": 0.125
+      },
+      "downsampling": {
+        "1": 0.625,
+        "0.5": 0.7083,
+        "0.3": 0.6667,
+        "0.15": 0.375
+      },
+      "color_shift": {
+        "0": 0.625,
+        "25": 0.6667,
+        "50": 0.6667,
+        "80": 0.625
+      }
+    },
+    "elapsed_s": 60.77
+  },
+  "lora_finetuned": {
+    "capability_matrix": {
+      "crystal_structure": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.6667,
+        "overall": 0.9333
+      },
+      "molecular_diagram": {
+        "easy": 0.625,
+        "medium": 0.375,
+        "hard": 1.0,
+        "overall": 0.5938
+      },
+      "spectroscopy": {
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 1.0,
+        "overall": 1.0
+      }
+    },
+    "degradation_curves": {
+      "gaussian_noise": {
+        "0": 0.9167,
+        "20": 0.875,
+        "50": 0.875,
+        "80": 0.875
+      },
+      "jpeg_compression": {
+        "95": 0.9167,
+        "40": 0.8333,
+        "15": 0.875,
+        "5": 0.9167
+      },
+      "occlusion": {
+        "0": 0.9167,
+        "0.15": 0.8333,
+        "0.35": 0.8333,
+        "0.55": 0.2917
+      },
+      "downsampling": {
+        "1": 0.9167,
+        "0.5": 0.9583,
+        "0.3": 0.9167,
+        "0.15": 0.5
+      },
+      "color_shift": {
+        "0": 0.9167,
+        "25": 0.9167,
+        "50": 0.9583,
+        "80": 0.9167
+      }
+    },
+    "elapsed_s": 54.99
+  }
+}

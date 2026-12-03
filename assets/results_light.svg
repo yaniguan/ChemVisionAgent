@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 370" width="1200" height="370" role="img"
-     aria-label="Measured ChemVisionAgent benchmark results on ZINC250K molecular generation, CSCA contrastive retrieval, and GNN / calibration benchmarks"
+     aria-label="Measured ChemVisionAgent benchmark results on full ZINC250K molecular generation, 50k GIN-CSCA retrieval, and 5-domain Qwen2-VL LoRA fine-tuning"
      font-family="Inter,Segoe UI,Arial,sans-serif">
   <rect width="1200" height="370" rx="14" fill="#ffffff" stroke="#dde4ec" stroke-width="1.2"/>
 
-  <!-- Left panel: ZINC250K Molecular Generation -->
-  <text x="42" y="42" fill="#131c26" font-size="16" font-weight="600">ZINC250K Molecular Generation (n_train = 21,600 · n_gen = 1,000)</text>
-  <text x="42" y="63" fill="#556575" font-size="12.5">CUDA-trained SELFIES Transformer: 100% validity &amp; 100% novelty vs. CharRNN (79.5% valid)</text>
+  <!-- Left panel: Full ZINC250K Molecular Generation -->
+  <text x="42" y="42" fill="#131c26" font-size="16" font-weight="600">Full ZINC250K Generation (n_train = 199,564 · n_gen = 1,000)</text>
+  <text x="42" y="63" fill="#556575" font-size="12.5">6-layer AMP SELFIES Transformer: 100% valid/unique/novel · FCD_proxy 0.587 · LogP r = 0.91</text>
 
   <!-- Legend -->
   <g font-size="11.5">
@@ -18,82 +18,82 @@
     <text x="235" y="89.5" fill="#131c26" font-weight="600">Novelty</text>
   </g>
 
-  <!-- Rows (bar max width = 300 px for 1.00) -->
-  <!-- Row 1: SELFIES Nucleus+TopK -->
-  <text x="200" y="125" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SELFIES Nucleus (p=0.9)</text>
-  <rect x="212" y="109" width="300" height="8" rx="3" fill="#3b6e1c"/>
-  <rect x="212" y="119" width="294.6" height="8" rx="3" fill="#196e69"/>
-  <rect x="212" y="129" width="300" height="8" rx="3" fill="#245c9c"/>
-  <text x="522" y="127" fill="#131c26" font-size="11.5" font-weight="600">100% / 98.2% / 100%</text>
+  <!-- Rows (bar max width = 290 px for 1.00) -->
+  <!-- Row 1: Full-250K CFG=0.5 -->
+  <text x="204" y="125" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SELFIES Full-250K (g=0.5)</text>
+  <rect x="214" y="109" width="290" height="8" rx="3" fill="#3b6e1c"/>
+  <rect x="214" y="119" width="290" height="8" rx="3" fill="#196e69"/>
+  <rect x="214" y="129" width="290" height="8" rx="3" fill="#245c9c"/>
+  <text x="514" y="127" fill="#131c26" font-size="11.2" font-weight="600">100% / 100% / 100% (FCDp 0.59)</text>
 
-  <!-- Row 2: SELFIES Temp 1.0 -->
-  <text x="200" y="175" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SELFIES Temp (T=1.0)</text>
-  <rect x="212" y="159" width="300" height="8" rx="3" fill="#3b6e1c"/>
-  <rect x="212" y="169" width="299.1" height="8" rx="3" fill="#196e69"/>
-  <rect x="212" y="179" width="300" height="8" rx="3" fill="#245c9c"/>
-  <text x="522" y="177" fill="#131c26" font-size="11.5" font-weight="600">100% / 99.7% / 100%</text>
+  <!-- Row 2: Full-250K CFG=1.0 -->
+  <text x="204" y="175" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SELFIES Full-250K (g=1.0)</text>
+  <rect x="214" y="159" width="290" height="8" rx="3" fill="#3b6e1c"/>
+  <rect x="214" y="169" width="290" height="8" rx="3" fill="#196e69"/>
+  <rect x="214" y="179" width="290" height="8" rx="3" fill="#245c9c"/>
+  <text x="514" y="177" fill="#131c26" font-size="11.2" font-weight="600">100% / 100% / 100% (QED r=0.73)</text>
 
   <!-- Row 3: CharRNN -->
-  <text x="200" y="225" fill="#556575" font-size="12" text-anchor="end">CharRNN (SMILES LSTM)</text>
-  <rect x="212" y="209" width="238.5" height="8" rx="3" fill="#c04b2a"/>
-  <rect x="212" y="219" width="300" height="8" rx="3" fill="#196e69" opacity="0.75"/>
-  <rect x="212" y="229" width="300" height="8" rx="3" fill="#245c9c" opacity="0.75"/>
-  <text x="522" y="227" fill="#556575" font-size="11.5">79.5% / 100% / 100%</text>
+  <text x="204" y="225" fill="#556575" font-size="12" text-anchor="end">CharRNN (SMILES LSTM)</text>
+  <rect x="214" y="209" width="230.5" height="8" rx="3" fill="#c04b2a"/>
+  <rect x="214" y="219" width="290" height="8" rx="3" fill="#196e69" opacity="0.75"/>
+  <rect x="214" y="229" width="290" height="8" rx="3" fill="#245c9c" opacity="0.75"/>
+  <text x="514" y="227" fill="#556575" font-size="11.2">79.5% / 100% / 100% (FCDp 0.65)</text>
 
   <!-- Row 4: BRICS Fragment -->
-  <text x="200" y="275" fill="#556575" font-size="12" text-anchor="end">Fragment Recombination</text>
-  <rect x="212" y="259" width="300" height="8" rx="3" fill="#3b6e1c" opacity="0.7"/>
-  <rect x="212" y="269" width="294.3" height="8" rx="3" fill="#196e69" opacity="0.7"/>
-  <rect x="212" y="279" width="300" height="8" rx="3" fill="#245c9c" opacity="0.7"/>
-  <text x="522" y="277" fill="#556575" font-size="11.5">100% / 98.1% / 100%</text>
+  <text x="204" y="275" fill="#556575" font-size="12" text-anchor="end">Fragment Recombination</text>
+  <rect x="214" y="259" width="290" height="8" rx="3" fill="#3b6e1c" opacity="0.7"/>
+  <rect x="214" y="269" width="284.5" height="8" rx="3" fill="#196e69" opacity="0.7"/>
+  <rect x="214" y="279" width="290" height="8" rx="3" fill="#245c9c" opacity="0.7"/>
+  <text x="514" y="277" fill="#556575" font-size="11.2">100% / 98.1% / 100% (FCDp 1.42)</text>
 
   <!-- Row 5: Train Resample -->
-  <text x="200" y="325" fill="#556575" font-size="12" text-anchor="end">Train Resample (ceiling)</text>
-  <rect x="212" y="309" width="300" height="8" rx="3" fill="#8896a5"/>
-  <rect x="212" y="319" width="295.2" height="8" rx="3" fill="#8896a5"/>
-  <rect x="212" y="329" width="2" height="8" rx="1" fill="#c04b2a"/>
-  <text x="522" y="327" fill="#556575" font-size="11.5">100% / 98.4% / 0.0%</text>
+  <text x="204" y="325" fill="#556575" font-size="12" text-anchor="end">Train Resample (ceiling)</text>
+  <rect x="214" y="309" width="290" height="8" rx="3" fill="#8896a5"/>
+  <rect x="214" y="319" width="285.4" height="8" rx="3" fill="#8896a5"/>
+  <rect x="214" y="329" width="2" height="8" rx="1" fill="#c04b2a"/>
+  <text x="514" y="327" fill="#556575" font-size="11.2">100% / 98.4% / 0.0% (0% novel)</text>
 
-  <line x1="658" y1="28" x2="658" y2="344" stroke="#dde4ec" stroke-width="1.2"/>
+  <line x1="668" y1="28" x2="668" y2="344" stroke="#dde4ec" stroke-width="1.2"/>
 
   <!-- Right top panel: CSCA Retrieval (2,000-molecule gallery) -->
-  <text x="686" y="42" fill="#131c26" font-size="16" font-weight="600">CSCA Retrieval (2,000-Mol ZINC250K Gallery)</text>
-  <text x="686" y="63" fill="#556575" font-size="12.5">Property → Structure InfoNCE (random R@1 = 0.05% · n_train = 40k)</text>
+  <text x="692" y="42" fill="#131c26" font-size="16" font-weight="600">CSCA Retrieval (2,000-Mol ZINC250K Gallery)</text>
+  <text x="692" y="63" fill="#556575" font-size="12.5">Property → Structure InfoNCE (random R@1 = 0.05% · n_train = 40k)</text>
 
-  <text x="804" y="99" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">GIN-CSCA</text>
-  <rect x="814" y="84" width="236" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="84" width="206.5" height="18" rx="4" fill="#3b6e1c"/>
-  <text x="1058" y="97.5" fill="#131c26" font-size="11.2" font-weight="600">R@1 87.5% · R@5 99.3%</text>
+  <text x="808" y="99" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">GIN-CSCA</text>
+  <rect x="818" y="84" width="230" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
+  <rect x="818" y="84" width="201.3" height="18" rx="4" fill="#3b6e1c"/>
+  <text x="1056" y="97.5" fill="#131c26" font-size="11.2" font-weight="600">R@1 87.5% · R@5 99.3%</text>
 
-  <text x="804" y="129" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">ECFP4-CSCA</text>
-  <rect x="814" y="114" width="236" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="114" width="133.0" height="18" rx="4" fill="#196e69"/>
-  <text x="1058" y="127.5" fill="#131c26" font-size="11.2" font-weight="600">R@1 56.4% · R@5 83.3%</text>
+  <text x="808" y="129" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">ECFP4-CSCA</text>
+  <rect x="818" y="114" width="230" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
+  <rect x="818" y="114" width="129.6" height="18" rx="4" fill="#196e69"/>
+  <text x="1056" y="127.5" fill="#131c26" font-size="11.2" font-weight="600">R@1 56.4% · R@5 83.3%</text>
 
-  <text x="804" y="159" fill="#556575" font-size="12" text-anchor="end">AE / PCA</text>
-  <rect x="814" y="144" width="236" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="144" width="3" height="18" rx="1.5" fill="#c04b2a"/>
-  <text x="1058" y="157.5" fill="#556575" font-size="11.2">R@1 0.0% · R@5 0.3%</text>
+  <text x="808" y="159" fill="#556575" font-size="12" text-anchor="end">AE / PCA</text>
+  <rect x="818" y="144" width="230" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
+  <rect x="818" y="144" width="3" height="18" rx="1.5" fill="#c04b2a"/>
+  <text x="1056" y="157.5" fill="#556575" font-size="11.2">R@1 0.0% · R@5 0.3%</text>
 
-  <!-- Right bottom panel: Supervised GNN Encoders & Calibration -->
-  <line x1="686" y1="184" x2="1172" y2="184" stroke="#e6ecf2" stroke-width="1"/>
-  <text x="686" y="212" fill="#131c26" font-size="16" font-weight="600">Supervised GNN Encoders (kNN QED MAE ↓)</text>
-  <text x="686" y="232" fill="#556575" font-size="12.5">5,000 ZINC250K train / 400 test · GIN −36.3% MAE vs. 2048-d Morgan FP</text>
+  <!-- Right bottom panel: Qwen2-VL-2B LoRA VQA -->
+  <line x1="692" y1="184" x2="1176" y2="184" stroke="#e6ecf2" stroke-width="1"/>
+  <text x="692" y="212" fill="#131c26" font-size="16" font-weight="600">Qwen2-VL-2B Scientific VQA (Disjoint Test)</text>
+  <text x="692" y="232" fill="#556575" font-size="12.5">PEFT LoRA adaptation across Crystal, XRD, SEM, Reaction &amp; Molecule</text>
 
-  <text x="802" y="264" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">GIN (128-d)</text>
-  <rect x="814" y="249" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="249" width="153.5" height="18" rx="4" fill="#196e69"/>
-  <text x="1094" y="262.5" fill="#131c26" font-size="11.5" font-weight="600">MAE 0.0614 (−36.3%)</text>
+  <text x="808" y="264" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">5D LoRA (r=32)</text>
+  <rect x="818" y="249" width="230" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
+  <rect x="818" y="249" width="210.6" height="18" rx="4" fill="#3b6e1c"/>
+  <text x="1056" y="262.5" fill="#131c26" font-size="11.2" font-weight="600">91.6% (+20.4 pp vs 71.1%)</text>
 
-  <text x="802" y="294" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">SchNet (128-d)</text>
-  <rect x="814" y="279" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="279" width="178.5" height="18" rx="4" fill="#245c9c"/>
-  <text x="1094" y="292.5" fill="#131c26" font-size="11.5" font-weight="600">MAE 0.0714 (−25.9%)</text>
+  <text x="808" y="294" fill="#131c26" font-size="12" font-weight="600" text-anchor="end">3D LoRA (r=16)</text>
+  <rect x="818" y="279" width="230" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
+  <rect x="818" y="279" width="194.8" height="18" rx="4" fill="#245c9c"/>
+  <text x="1056" y="292.5" fill="#131c26" font-size="11.2" font-weight="600">84.7% (+28.6 pp vs 56.1%)</text>
 
-  <text x="802" y="324" fill="#556575" font-size="12" text-anchor="end">Morgan FP (2048)</text>
-  <rect x="814" y="309" width="270" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
-  <rect x="814" y="309" width="241" height="18" rx="4" fill="#c04b2a"/>
-  <text x="1094" y="322.5" fill="#556575" font-size="11.5">MAE 0.0964 (baseline)</text>
+  <text x="808" y="324" fill="#556575" font-size="12" text-anchor="end">Zero-Shot (3D)</text>
+  <rect x="818" y="309" width="230" height="18" rx="4" fill="#fbfcfd" stroke="#e6ecf2"/>
+  <rect x="818" y="309" width="129.1" height="18" rx="4" fill="#c04b2a"/>
+  <text x="1056" y="322.5" fill="#556575" font-size="11.2">56.1% (base VLM)</text>
 
-  <text x="686" y="354" fill="#556575" font-size="11">Receipts: benchmarks/results/{zinc250k,csca_scale,baseline,conditioning_ablation}.json</text>
+  <text x="692" y="354" fill="#556575" font-size="11">Receipts: benchmarks/results/{zinc250k_full,csca_scale,vlm_lora_5domain}_results.json</text>
 </svg>

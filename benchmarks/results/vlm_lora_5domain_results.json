@@ -1,0 +1,287 @@
+{
+  "base_model": "Qwen/Qwen2-VL-2B-Instruct",
+  "adapter_dir": "checkpoints/qwen2vl-chemvision-lora-5domain",
+  "n_test_records": 142,
+  "zero_shot": {
+    "n_test": 142,
+    "accuracy": 0.7113,
+    "domain_accuracy": {
+      "crystal_structure": 0.5667,
+      "microscopy": 1.0,
+      "molecular_diagram": 0.1875,
+      "other": 1.0,
+      "spectroscopy": 0.9444
+    },
+    "eval_time_s": 24.97,
+    "examples": [
+      {
+        "id": "xrd_0125",
+        "domain": "spectroscopy",
+        "question": "What is the dominant TiO2 polymorph phase shown in this XRD pattern?",
+        "ground_truth": "rutile",
+        "prediction": "The dominant phase shown in this XRD pattern is rutile.",
+        "correct": true
+      },
+      {
+        "id": "xrd_0313",
+        "domain": "spectroscopy",
+        "question": "What is the dominant TiO2 polymorph phase shown in this XRD pattern?",
+        "ground_truth": "rutile",
+        "prediction": "The dominant phase shown in this XRD pattern is rutile.",
+        "correct": true
+      },
+      {
+        "id": "crystal_0009",
+        "domain": "crystal_structure",
+        "question": "What is the mass density of this material in g/cm\u00b3?",
+        "ground_truth": "8.9345 g/cm\u00b3",
+        "prediction": "8.9345",
+        "correct": true
+      },
+      {
+        "id": "xrd_0278",
+        "domain": "spectroscopy",
+        "question": "At what annealing temperature (in \u00b0C) was this TiO2 XRD pattern recorded?",
+        "ground_truth": "600 \u00b0C",
+        "prediction": "600",
+        "correct": true
+      },
+      {
+        "id": "mol_0202",
+        "domain": "molecular_diagram",
+        "question": "How many aromatic rings does this molecule contain?",
+        "ground_truth": "1",
+        "prediction": "This molecule contains 3 aromatic rings.",
+        "correct": false
+      },
+      {
+        "id": "crystal_0073",
+        "domain": "crystal_structure",
+        "question": "What is the DFT energy per atom of this structure in eV/atom?",
+        "ground_truth": "-3.8500 eV/atom",
+        "prediction": "-3.8000",
+        "correct": true
+      },
+      {
+        "id": "sem_0206",
+        "domain": "microscopy",
+        "question": "What is the dominant nanoparticle morphology observed in this micrograph?",
+        "ground_truth": "spherical",
+        "prediction": "The dominant nanoparticle morphology observed in this micrograph is spherical.",
+        "correct": true
+      },
+      {
+        "id": "mol_0075",
+        "domain": "molecular_diagram",
+        "question": "How many heavy (non-hydrogen) atoms are shown in this molecular graph?",
+        "ground_truth": "25",
+        "prediction": "There are 10 heavy atoms shown in this molecular graph.",
+        "correct": false
+      },
+      {
+        "id": "xrd_0242",
+        "domain": "spectroscopy",
+        "question": "At what annealing temperature (in \u00b0C) was this TiO2 XRD pattern recorded?",
+        "ground_truth": "465 \u00b0C",
+        "prediction": "465",
+        "correct": true
+      },
+      {
+        "id": "crystal_0038",
+        "domain": "crystal_structure",
+        "question": "What is the total DFT energy of this structure in eV?",
+        "ground_truth": "-61.6000 eV",
+        "prediction": "-61.6000",
+        "correct": true
+      },
+      {
+        "id": "sem_0030",
+        "domain": "microscopy",
+        "question": "What is the dominant nanoparticle morphology observed in this micrograph?",
+        "ground_truth": "rod-like",
+        "prediction": "The dominant nanoparticle morphology observed in this micrograph is rod-like.",
+        "correct": true
+      },
+      {
+        "id": "mol_0201",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "3",
+        "prediction": "There are 3 rings in this 2D molecular structure.",
+        "correct": true
+      },
+      {
+        "id": "xrd_0128",
+        "domain": "spectroscopy",
+        "question": "Does this XRD pattern show predominantly anatase (main peak near 25.3\u00b0) or rutile (main peak near 27.5\u00b0)?",
+        "ground_truth": "rutile",
+        "prediction": "The XRD pattern shows predominantly rutile.",
+        "correct": true
+      },
+      {
+        "id": "mol_0253",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "2",
+        "prediction": "There are 3 total rings in this 2D molecular structure.",
+        "correct": true
+      },
+      {
+        "id": "sem_0120",
+        "domain": "microscopy",
+        "question": "What is the mean nanoparticle diameter D (in nm) reported in this micrograph?",
+        "ground_truth": "142.2 nm",
+        "prediction": "142.2",
+        "correct": true
+      }
+    ]
+  },
+  "lora_finetuned": {
+    "n_test": 142,
+    "accuracy": 0.9155,
+    "domain_accuracy": {
+      "crystal_structure": 1.0,
+      "microscopy": 1.0,
+      "molecular_diagram": 0.625,
+      "other": 1.0,
+      "spectroscopy": 1.0
+    },
+    "eval_time_s": 26.29,
+    "examples": [
+      {
+        "id": "xrd_0125",
+        "domain": "spectroscopy",
+        "question": "What is the dominant TiO2 polymorph phase shown in this XRD pattern?",
+        "ground_truth": "rutile",
+        "prediction": "rutile",
+        "correct": true
+      },
+      {
+        "id": "xrd_0313",
+        "domain": "spectroscopy",
+        "question": "What is the dominant TiO2 polymorph phase shown in this XRD pattern?",
+        "ground_truth": "rutile",
+        "prediction": "rutile",
+        "correct": true
+      },
+      {
+        "id": "crystal_0009",
+        "domain": "crystal_structure",
+        "question": "What is the mass density of this material in g/cm\u00b3?",
+        "ground_truth": "8.9345 g/cm\u00b3",
+        "prediction": "8.9345 g/cm\u00b3",
+        "correct": true
+      },
+      {
+        "id": "xrd_0278",
+        "domain": "spectroscopy",
+        "question": "At what annealing temperature (in \u00b0C) was this TiO2 XRD pattern recorded?",
+        "ground_truth": "600 \u00b0C",
+        "prediction": "600 \u00b0C",
+        "correct": true
+      },
+      {
+        "id": "mol_0202",
+        "domain": "molecular_diagram",
+        "question": "How many aromatic rings does this molecule contain?",
+        "ground_truth": "1",
+        "prediction": "1",
+        "correct": true
+      },
+      {
+        "id": "crystal_0073",
+        "domain": "crystal_structure",
+        "question": "What is the DFT energy per atom of this structure in eV/atom?",
+        "ground_truth": "-3.8500 eV/atom",
+        "prediction": "-3.8500 eV/atom",
+        "correct": true
+      },
+      {
+        "id": "sem_0206",
+        "domain": "microscopy",
+        "question": "What is the dominant nanoparticle morphology observed in this micrograph?",
+        "ground_truth": "spherical",
+        "prediction": "spherical",
+        "correct": true
+      },
+      {
+        "id": "mol_0075",
+        "domain": "molecular_diagram",
+        "question": "How many heavy (non-hydrogen) atoms are shown in this molecular graph?",
+        "ground_truth": "25",
+        "prediction": "23",
+        "correct": false
+      },
+      {
+        "id": "xrd_0242",
+        "domain": "spectroscopy",
+        "question": "At what annealing temperature (in \u00b0C) was this TiO2 XRD pattern recorded?",
+        "ground_truth": "465 \u00b0C",
+        "prediction": "465 \u00b0C",
+        "correct": true
+      },
+      {
+        "id": "crystal_0038",
+        "domain": "crystal_structure",
+        "question": "What is the total DFT energy of this structure in eV?",
+        "ground_truth": "-61.6000 eV",
+        "prediction": "-61.6000 eV",
+        "correct": true
+      },
+      {
+        "id": "sem_0030",
+        "domain": "microscopy",
+        "question": "What is the dominant nanoparticle morphology observed in this micrograph?",
+        "ground_truth": "rod-like",
+        "prediction": "rod-like",
+        "correct": true
+      },
+      {
+        "id": "mol_0201",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "3",
+        "prediction": "3",
+        "correct": true
+      },
+      {
+        "id": "xrd_0128",
+        "domain": "spectroscopy",
+        "question": "Does this XRD pattern show predominantly anatase (main peak near 25.3\u00b0) or rutile (main peak near 27.5\u00b0)?",
+        "ground_truth": "rutile",
+        "prediction": "rutile",
+        "correct": true
+      },
+      {
+        "id": "mol_0253",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "2",
+        "prediction": "3",
+        "correct": false
+      },
+      {
+        "id": "sem_0120",
+        "domain": "microscopy",
+        "question": "What is the mean nanoparticle diameter D (in nm) reported in this micrograph?",
+        "ground_truth": "142.2 nm",
+        "prediction": "142.2 nm",
+        "correct": true
+      }
+    ]
+  },
+  "accuracy_gain_abs": 0.2042,
+  "training_summary": {
+    "base_model": "Qwen/Qwen2-VL-2B-Instruct",
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "num_train_epochs": 4,
+    "train_samples": 1042,
+    "val_samples": 124,
+    "baseline_eval_loss": 0.7187516689300537,
+    "final_eval_loss": 0.0754249095916748,
+    "train_loss": 0.07026286648981499,
+    "train_runtime_s": 417.2127,
+    "train_samples_per_second": 9.99
+  }
+}

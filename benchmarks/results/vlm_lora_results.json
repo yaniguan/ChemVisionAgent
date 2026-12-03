@@ -1,0 +1,283 @@
+{
+  "base_model": "Qwen/Qwen2-VL-2B-Instruct",
+  "adapter_dir": "checkpoints/qwen2vl-chemvision-lora",
+  "n_test_records": 98,
+  "zero_shot": {
+    "n_test": 98,
+    "accuracy": 0.5612,
+    "domain_accuracy": {
+      "crystal_structure": 0.5667,
+      "molecular_diagram": 0.125,
+      "spectroscopy": 0.9444
+    },
+    "eval_time_s": 11.08,
+    "examples": [
+      {
+        "id": "xrd_0059",
+        "domain": "spectroscopy",
+        "question": "What is the estimated Scherrer crystallite size D (in nm) reported for this XRD diffractogram?",
+        "ground_truth": "17.5 nm",
+        "prediction": "17.5",
+        "correct": true
+      },
+      {
+        "id": "crystal_0037",
+        "domain": "crystal_structure",
+        "question": "How many Al atoms are present in this structure?",
+        "ground_truth": "16",
+        "prediction": "16",
+        "correct": true
+      },
+      {
+        "id": "xrd_0240",
+        "domain": "spectroscopy",
+        "question": "Does this XRD pattern show predominantly anatase (main peak near 25.3\u00b0) or rutile (main peak near 27.5\u00b0)?",
+        "ground_truth": "anatase",
+        "prediction": "The XRD pattern shows predominantly anatase.",
+        "correct": true
+      },
+      {
+        "id": "xrd_0195",
+        "domain": "spectroscopy",
+        "question": "What is the estimated Scherrer crystallite size D (in nm) reported for this XRD diffractogram?",
+        "ground_truth": "14.7 nm",
+        "prediction": "14.7",
+        "correct": true
+      },
+      {
+        "id": "xrd_0079",
+        "domain": "spectroscopy",
+        "question": "What is the estimated Scherrer crystallite size D (in nm) reported for this XRD diffractogram?",
+        "ground_truth": "20.3 nm",
+        "prediction": "20.3",
+        "correct": true
+      },
+      {
+        "id": "mol_0284",
+        "domain": "molecular_diagram",
+        "question": "Does this molecule satisfy Lipinski's Rule of Five (yes or no)?",
+        "ground_truth": "yes",
+        "prediction": "No",
+        "correct": false
+      },
+      {
+        "id": "mol_0024",
+        "domain": "molecular_diagram",
+        "question": "Does this molecule satisfy Lipinski's Rule of Five (yes or no)?",
+        "ground_truth": "yes",
+        "prediction": "No",
+        "correct": false
+      },
+      {
+        "id": "xrd_0083",
+        "domain": "spectroscopy",
+        "question": "What is the estimated Scherrer crystallite size D (in nm) reported for this XRD diffractogram?",
+        "ground_truth": "21.0 nm",
+        "prediction": "21.0",
+        "correct": true
+      },
+      {
+        "id": "mol_0064",
+        "domain": "molecular_diagram",
+        "question": "Does this molecule satisfy Lipinski's Rule of Five (yes or no)?",
+        "ground_truth": "yes",
+        "prediction": "No",
+        "correct": false
+      },
+      {
+        "id": "crystal_0077",
+        "domain": "crystal_structure",
+        "question": "What is the chemical formula of this structure?",
+        "ground_truth": "Fe8",
+        "prediction": "Fe8",
+        "correct": true
+      },
+      {
+        "id": "mol_0041",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "2",
+        "prediction": "There are 3 rings present in this 2D molecular structure.",
+        "correct": true
+      },
+      {
+        "id": "mol_0149",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "3",
+        "prediction": "There are 4 total rings in this 2D molecular structure.",
+        "correct": false
+      },
+      {
+        "id": "crystal_0040",
+        "domain": "crystal_structure",
+        "question": "Based on the lattice constants and angles, what is the Bravais lattice type of this structure?",
+        "ground_truth": "tetragonal",
+        "prediction": "The Bravais lattice type of this structure is hexagonal.",
+        "correct": false
+      },
+      {
+        "id": "mol_0273",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "3",
+        "prediction": "There are 3 rings present in this 2D molecular structure.",
+        "correct": true
+      },
+      {
+        "id": "crystal_0203",
+        "domain": "crystal_structure",
+        "question": "What are the lattice constants a, b, and c of this structure in \u00c5ngstr\u00f6ms?",
+        "ground_truth": "a = 5.409 \u00c5, b = 5.409 \u00c5, c = 5.409 \u00c5",
+        "prediction": "5.4990, 5.4990, 5.4990",
+        "correct": true
+      }
+    ]
+  },
+  "lora_finetuned": {
+    "n_test": 98,
+    "accuracy": 0.8469,
+    "domain_accuracy": {
+      "crystal_structure": 0.9333,
+      "molecular_diagram": 0.5938,
+      "spectroscopy": 1.0
+    },
+    "eval_time_s": 9.2,
+    "examples": [
+      {
+        "id": "xrd_0059",
+        "domain": "spectroscopy",
+        "question": "What is the estimated Scherrer crystallite size D (in nm) reported for this XRD diffractogram?",
+        "ground_truth": "17.5 nm",
+        "prediction": "17.5 nm",
+        "correct": true
+      },
+      {
+        "id": "crystal_0037",
+        "domain": "crystal_structure",
+        "question": "How many Al atoms are present in this structure?",
+        "ground_truth": "16",
+        "prediction": "16",
+        "correct": true
+      },
+      {
+        "id": "xrd_0240",
+        "domain": "spectroscopy",
+        "question": "Does this XRD pattern show predominantly anatase (main peak near 25.3\u00b0) or rutile (main peak near 27.5\u00b0)?",
+        "ground_truth": "anatase",
+        "prediction": "anatase",
+        "correct": true
+      },
+      {
+        "id": "xrd_0195",
+        "domain": "spectroscopy",
+        "question": "What is the estimated Scherrer crystallite size D (in nm) reported for this XRD diffractogram?",
+        "ground_truth": "14.7 nm",
+        "prediction": "14.7 nm",
+        "correct": true
+      },
+      {
+        "id": "xrd_0079",
+        "domain": "spectroscopy",
+        "question": "What is the estimated Scherrer crystallite size D (in nm) reported for this XRD diffractogram?",
+        "ground_truth": "20.3 nm",
+        "prediction": "20.3 nm",
+        "correct": true
+      },
+      {
+        "id": "mol_0284",
+        "domain": "molecular_diagram",
+        "question": "Does this molecule satisfy Lipinski's Rule of Five (yes or no)?",
+        "ground_truth": "yes",
+        "prediction": "yes",
+        "correct": true
+      },
+      {
+        "id": "mol_0024",
+        "domain": "molecular_diagram",
+        "question": "Does this molecule satisfy Lipinski's Rule of Five (yes or no)?",
+        "ground_truth": "yes",
+        "prediction": "yes",
+        "correct": true
+      },
+      {
+        "id": "xrd_0083",
+        "domain": "spectroscopy",
+        "question": "What is the estimated Scherrer crystallite size D (in nm) reported for this XRD diffractogram?",
+        "ground_truth": "21.0 nm",
+        "prediction": "21.0 nm",
+        "correct": true
+      },
+      {
+        "id": "mol_0064",
+        "domain": "molecular_diagram",
+        "question": "Does this molecule satisfy Lipinski's Rule of Five (yes or no)?",
+        "ground_truth": "yes",
+        "prediction": "yes",
+        "correct": true
+      },
+      {
+        "id": "crystal_0077",
+        "domain": "crystal_structure",
+        "question": "What is the chemical formula of this structure?",
+        "ground_truth": "Fe8",
+        "prediction": "Fe8",
+        "correct": true
+      },
+      {
+        "id": "mol_0041",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "2",
+        "prediction": "2",
+        "correct": true
+      },
+      {
+        "id": "mol_0149",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "3",
+        "prediction": "3",
+        "correct": true
+      },
+      {
+        "id": "crystal_0040",
+        "domain": "crystal_structure",
+        "question": "Based on the lattice constants and angles, what is the Bravais lattice type of this structure?",
+        "ground_truth": "tetragonal",
+        "prediction": "tetragonal",
+        "correct": true
+      },
+      {
+        "id": "mol_0273",
+        "domain": "molecular_diagram",
+        "question": "How many total rings are present in this 2D molecular structure?",
+        "ground_truth": "3",
+        "prediction": "3",
+        "correct": true
+      },
+      {
+        "id": "crystal_0203",
+        "domain": "crystal_structure",
+        "question": "What are the lattice constants a, b, and c of this structure in \u00c5ngstr\u00f6ms?",
+        "ground_truth": "a = 5.409 \u00c5, b = 5.409 \u00c5, c = 5.409 \u00c5",
+        "prediction": "a = 5.490 \u00c5, b = 5.490 \u00c5, c = 5.490 \u00c5",
+        "correct": true
+      }
+    ]
+  },
+  "accuracy_gain_abs": 0.2857,
+  "training_summary": {
+    "base_model": "Qwen/Qwen2-VL-2B-Instruct",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "num_train_epochs": 4,
+    "train_samples": 706,
+    "val_samples": 84,
+    "baseline_eval_loss": 0.8981772661209106,
+    "final_eval_loss": 0.09579812735319138,
+    "train_loss": 0.11989619433879853,
+    "train_runtime_s": 263.8409,
+    "train_samples_per_second": 10.703
+  }
+}
